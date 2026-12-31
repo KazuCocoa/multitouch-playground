@@ -1,0 +1,271 @@
+{
+    "type": "object",
+    "properties": {
+        "session": {
+            "type": "string",
+            "description": "Session name."
+        },
+        "platform": {
+            "type": "string",
+            "enum": [
+                "apple",
+                "android",
+                "harmonyos",
+                "vega",
+                "linux",
+                "web",
+                "ios",
+                "macos"
+            ],
+            "description": "Device platform."
+        },
+        "deviceTarget": {
+            "type": "string",
+            "enum": [
+                "mobile",
+                "tv",
+                "desktop"
+            ],
+            "description": "Device form factor."
+        },
+        "device": {
+            "type": "string",
+            "description": "Device name; ids go in udid or serial."
+        },
+        "udid": {
+            "type": "string",
+            "description": "Apple device or simulator UDID."
+        },
+        "serial": {
+            "type": "string",
+            "description": "Android, HarmonyOS, or Vega serial."
+        },
+        "kind": {
+            "type": "string",
+            "enum": [
+                "pan",
+                "fling",
+                "swipe",
+                "pinch",
+                "rotate",
+                "transform",
+                "tap",
+                "drag",
+                "path"
+            ],
+            "description": "Gesture variant."
+        },
+        "settle": {
+            "type": "boolean",
+            "description": "Once the UI goes quiet, return the diff vs the pre-action tree. Best-effort; never fails the action."
+        },
+        "settleQuietMs": {
+            "type": "integer",
+            "description": "Settle: quiet window in ms (default 500, 300 on iOS simulator; broad iOS screen swaps hold at least 1500).",
+            "minimum": 0
+        },
+        "timeoutMs": {
+            "type": "integer",
+            "description": "Settle: wait deadline in milliseconds (default 10000).",
+            "minimum": 1
+        },
+        "direction": {
+            "type": "string",
+            "enum": [
+                "up",
+                "down",
+                "left",
+                "right"
+            ],
+            "description": "Fling direction."
+        },
+        "preset": {
+            "type": "string",
+            "enum": [
+                "left",
+                "right",
+                "left-edge",
+                "right-edge",
+                "split-view-left",
+                "split-view-right",
+                "split-view-exit"
+            ],
+            "description": "Swipe preset."
+        },
+        "origin": {
+            "type": "object",
+            "description": "Gesture origin point.",
+            "properties": {
+                "x": {
+                    "type": "number"
+                },
+                "y": {
+                    "type": "number"
+                }
+            },
+            "required": [
+                "x",
+                "y"
+            ],
+            "additionalProperties": false
+        },
+        "delta": {
+            "type": "object",
+            "description": "Movement delta for pan or transform gestures.",
+            "properties": {
+                "x": {
+                    "type": "number"
+                },
+                "y": {
+                    "type": "number"
+                }
+            },
+            "required": [
+                "x",
+                "y"
+            ],
+            "additionalProperties": false
+        },
+        "distance": {
+            "type": "number",
+            "description": "Fling distance.",
+            "minimum": 0
+        },
+        "scale": {
+            "type": "number",
+            "description": "Pinch or transform scale."
+        },
+        "element": {
+            "type": "string",
+            "description": "Element to pinch, as an @ref or selector; the pinch centers on it, in place of origin."
+        },
+        "degrees": {
+            "type": "number",
+            "description": "Rotation in degrees."
+        },
+        "durationMs": {
+            "type": "integer",
+            "description": "Pan, transform, or path duration.",
+            "minimum": 16,
+            "maximum": 10000
+        },
+        "samples": {
+            "type": "array",
+            "description": "Path samples for one contact: 2 to 256 points with whole-millisecond offsetMs from touch-down. Offsets start at 0, strictly increase, and end at durationMs. A repeated point at a later offset holds the contact there.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "offsetMs": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "point": {
+                        "type": "object",
+                        "description": "Contact position at offsetMs.",
+                        "properties": {
+                            "x": {
+                                "type": "number"
+                            },
+                            "y": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "x",
+                            "y"
+                        ],
+                        "additionalProperties": false
+                    }
+                },
+                "required": [
+                    "offsetMs",
+                    "point"
+                ],
+                "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 256
+        },
+        "pointerCount": {
+            "type": "integer",
+            "description": "Pan touch pointer count (1 or 2).",
+            "minimum": 1,
+            "maximum": 2
+        },
+        "points": {
+            "type": "array",
+            "description": "Tap contact points, held together for holdMs.",
+            "items": {
+                "type": "object",
+                "description": "One contact point.",
+                "properties": {
+                    "x": {
+                        "type": "number"
+                    },
+                    "y": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "x",
+                    "y"
+                ],
+                "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 5
+        },
+        "holdMs": {
+            "type": "integer",
+            "description": "Hold duration: contact hold for gesture tap, or the hold before the move for single-pointer gesture pan, which works where gesture drag works: Android touch devices and iOS/iPadOS.",
+            "minimum": 16,
+            "maximum": 10000
+        },
+        "count": {
+            "type": "integer",
+            "description": "Tap repetitions; the same contacts run this many times.",
+            "minimum": 1,
+            "maximum": 200
+        },
+        "pauseMs": {
+            "type": "integer",
+            "description": "Delay between tap repetitions, added to each repetition\u2019s own time.",
+            "minimum": 0,
+            "maximum": 10000
+        },
+        "source": {
+            "type": "string",
+            "description": "Drag source @ref or selector."
+        },
+        "destination": {
+            "type": "string",
+            "description": "Drag destination @ref or selector."
+        },
+        "sourceHoldMs": {
+            "type": "integer",
+            "description": "Drag activation hold duration.",
+            "minimum": 1,
+            "maximum": 10000
+        },
+        "moveMs": {
+            "type": "integer",
+            "description": "Drag movement duration.",
+            "minimum": 16,
+            "maximum": 10000
+        },
+        "destinationHoldMs": {
+            "type": "integer",
+            "description": "Hold before releasing at the destination.",
+            "minimum": 0,
+            "maximum": 10000
+        },
+        "noRecord": {
+            "type": "boolean",
+            "description": "Do not record this action."
+        }
+    },
+    "required": [
+        "kind"
+    ],
+    "additionalProperties": false
+}
