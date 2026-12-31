@@ -2,7 +2,7 @@
 
 Play a chord, move one finger, and see which contacts the app actually receives. Touch Lab is a native piano for iPhone, iPad and Android with a common event log and a repeatable MCP benchmark.
 
-[Paired driver and WDA experiment](diagnosis/paired/README.md) · [Original benchmark](REPORT.md) · [iPad video](results/demo.mp4) · [Trial data](results/trials.csv)
+[Physical iPad test](results/ipad/README.md) · [Side-by-side recording](results/ipad/comparison.mp4) · [Paired driver and WDA experiment](diagnosis/paired/README.md) · [Original benchmark](REPORT.md) · [Simulator video](results/demo.mp4) · [Trial data](results/trials.csv)
 
 <img src="results/iPad-Air-11-inch-M3.png" width="400" alt="C, E and G held on iPad"> <img src="results/Pixel6.png" width="260" alt="C, E and G held on Android">
 

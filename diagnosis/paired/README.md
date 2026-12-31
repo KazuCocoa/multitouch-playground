@@ -19,7 +19,7 @@ Each trial sent one appium_perform_actions request. Hold C and G for 900 ms, rel
 
 The app observed four contacts and a peak of three in every change. C and G stayed on their original keys with stable IDs. The [driver output](ticks.jsonl) matched each MCP input, including all 12 explicit zero pauses across four sources with nine ticks each. The [WDA log](routes.txt) confirmed Recap every time. The [previous control](../pr403/README.md) used the same two input orders with Driver 13.17.9. Its preprocessing removed zero pauses and WDA used ordinary playback.
 
-This establishes the result for these two revisions on Simulator. It does not establish which earlier WDA revision first supported this gesture or how physical devices behave.
+This establishes the result for these two revisions on Simulator. The first WDA revision supporting this gesture remains unknown. See also the [physical iPad results](../../results/ipad/README.md).
 
 ## Reproduce
 

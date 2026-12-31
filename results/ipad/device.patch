@@ -1,0 +1,38 @@
+--- a/main.swift
++++ b/main.swift
+@@ -47,7 +47,11 @@
+ let palette = [
+   mint, color(0xFFA169), color(0xB29AFF), color(0xFF749C), color(0x75CBFF), color(0xFFE175),
+ ]
+-let docs = URL.documentsDirectory
++let docs: URL = {
++  let dir = URL.documentsDirectory.appending(path: "TouchLabRuns")
++  try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
++  return dir
++}()
+ struct Contact {
+   let id: Int
+   var key: Int?
+@@ -101,11 +105,12 @@
+     backgroundColor = ink
+     isMultipleTouchEnabled = true
+     clear()
++    var lastReset = ""
+     Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+       let f = docs.appending(path: "reset")
+-      if FileManager.default.fileExists(atPath: f.path), self?.live.isEmpty == true {
++      if let token = try? String(contentsOf: f, encoding: .utf8), !token.isEmpty, token != lastReset, self?.live.isEmpty == true {
+         self?.clear()
+-        try? FileManager.default.removeItem(at: f)
++        lastReset = token
+       }
+     }
+   }
+@@ -287,6 +292,7 @@
+     options connectionOptions: UIScene.ConnectionOptions
+   ) {
+     guard let windowScene = scene as? UIWindowScene else { return }
++    UIApplication.shared.isIdleTimerDisabled = true
+     let window = UIWindow(windowScene: windowScene)
+     window.rootViewController = VC()
+     self.window = window
