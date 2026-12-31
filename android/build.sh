@@ -4,7 +4,14 @@ cd "$(dirname "$0")"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/build-tools/36.0.0:$PATH"
 jar="$ANDROID_HOME/platforms/android-36/android.jar"
 mkdir -p build/classes
-aapt2 link -I "$jar" --manifest AndroidManifest.xml -o build/base.apk
+manifest=AndroidManifest.xml
+if [ "${ESPRESSO:-0}" = 1 ]; then
+  # The Espresso instrumentation server opens a socket in the target process.
+  sed 's|<application |<uses-permission android:name="android.permission.INTERNET"/>\
+ <application |' AndroidManifest.xml > build/AndroidManifest.xml
+  manifest=build/AndroidManifest.xml
+fi
+aapt2 link -I "$jar" --manifest "$manifest" -o build/base.apk
 javac --release 11 -classpath "$jar" -d build/classes Main.java
 d8 --min-api 28 --lib "$jar" --output build build/classes/lab/touch/keys/*.class
 (cd build && zip -q base.apk classes.dex)

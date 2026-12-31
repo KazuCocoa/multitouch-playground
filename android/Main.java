@@ -20,7 +20,7 @@ public class Main extends Activity {
   }
   @Override
   public void onDestroy() {
-    keys.removeCallbacks(keys.poll);
+    keys.resetObserver.stopWatching();
     keys.log.close();
     for (AudioTrack v : keys.voices) v.release();
     super.onDestroy();
@@ -50,15 +50,26 @@ public class Main extends Activity {
     float unit, w, h, pad, top, board, bottom;
     PrintWriter log;
     File request = new File(getFilesDir(), "reset");
-    Runnable poll = new Runnable() {
-      public void run() {
-        if (request.exists() && live.isEmpty()) {
-          clear();
-          request.delete();
-        }
-        postDelayed(this, 50);
+    // A recurring main-thread timer makes Espresso wait for the next reset
+    // check whenever it falls inside the idle detector's lookahead window.
+    boolean resetPending;
+    final android.os.FileObserver resetObserver = new android.os.FileObserver(
+        getFilesDir().getAbsolutePath(), android.os.FileObserver.CREATE | android.os.FileObserver.MOVED_TO) {
+      @Override
+      public void onEvent(int event, String path) {
+        if ("reset".equals(path))
+          post(Keys.this::requestReset);
       }
     };
+
+    void requestReset() {
+      resetPending = request.exists();
+      if (resetPending && live.isEmpty()) {
+        clear();
+        resetPending = !request.delete();
+      }
+    }
+
     Keys() {
       super(Main.this);
       setBackgroundColor(ink);
@@ -87,7 +98,8 @@ public class Main extends Activity {
         voices[k] = v;
       }
       clear();
-      post(poll);
+      resetObserver.startWatching();
+      requestReset();
     }
     void clear() {
       for (AudioTrack v : voices) v.stop();
@@ -186,6 +198,7 @@ public class Main extends Activity {
         log.println(new JSONObject()
                 .put("id", c.id)
                 .put("t", e.getEventTime() / 1000.0)
+                .put("receivedMs", android.os.SystemClock.uptimeMillis())
                 .put("x", x)
                 .put("y", y)
                 .put("phase", phase)
@@ -206,6 +219,8 @@ public class Main extends Activity {
             a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN ? "began"
                                                                                  : "ended");
       log.flush();
+      if (resetPending && live.isEmpty())
+        requestReset();
       invalidate();
       return true;
     }
