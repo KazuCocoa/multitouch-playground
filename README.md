@@ -1,5 +1,7 @@
 # MultiTouch Playground
 
+[押し替えの追加調査と再検証](diagnosis/README.md)
+
 **Touch Lab** は iPhone、iPad、Android で和音を弾きながら、どの指がどの鍵に触れたかを調べる小さな実験アプリです。Swift / UIKit と Java / Android View の2実装が同じ形式で接触を記録します。
 
 [測定結果](REPORT.md) · [試行別 CSV](results/trials.csv) · [入力とイベント](results/raw.jsonl) · [iPad の実行動画](results/demo.mp4)

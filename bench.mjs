@@ -67,7 +67,9 @@ async function run(device, tool) {
           "appium:automationName": "XCUITest",
           "appium:udid": udid,
           "appium:bundleId": app,
-          "appium:wdaLocalPort": device.startsWith("iPad") ? 8276 : 8277,
+          ...(process.env.MT_PROBE === "1"
+            ? { "appium:webDriverAgentUrl": "http://127.0.0.1:8286", "appium:wdaLocalPort": 8286 }
+            : { "appium:wdaLocalPort": device.startsWith("iPad") ? 8276 : 8277 }),
           "appium:mjpegServerPort": device.startsWith("iPad") ? 9276 : 9277,
           "appium:newCommandTimeout": 600,
           "appium:forceAppLaunch": true,
@@ -216,6 +218,12 @@ async function run(device, tool) {
                       up,
                     ],
           }));
+        }
+        // Keep initial iOS contacts in keyboard order (C E G) and append F last.
+        // This preserves the outer IDs on the tested iPad. XCTest can still
+        // inject an extra F contact, which must remain visible to score.py.
+        if (task === "swap" && !android && process.env.MT_ORIGINAL !== "1") {
+          actions = [actions[0], actions[2], actions[1], actions[3]];
         }
         calls.push(await call("appium_perform_actions", { actions }));
       }

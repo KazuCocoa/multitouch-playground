@@ -264,18 +264,33 @@ class Keys: UIView {
   }
 }
 class VC: UIViewController {
-  override func loadView() { view = Keys(frame: UIScreen.main.bounds) }
+  override func loadView() { view = Keys(frame: .zero) }
   override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 }
 class Delegate: UIResponder, UIApplicationDelegate {
-  var window: UIWindow?
   func application(
-    _ app: UIApplication, didFinishLaunchingWithOptions opts: [UIApplication.LaunchOptionsKey: Any]?
-  ) -> Bool {
-    window = UIWindow(frame: UIScreen.main.bounds)
-    window!.rootViewController = VC()
-    window!.makeKeyAndVisible()
-    return true
+    _ application: UIApplication,
+    configurationForConnecting session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) -> UISceneConfiguration {
+    let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+    configuration.delegateClass = SceneDelegate.self
+    return configuration
+  }
+}
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+
+  func scene(
+    _ scene: UIScene, willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    guard let windowScene = scene as? UIWindowScene else { return }
+    let window = UIWindow(windowScene: windowScene)
+    window.rootViewController = VC()
+    self.window = window
+    window.makeKeyAndVisible()
   }
 }
 UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(Delegate.self))

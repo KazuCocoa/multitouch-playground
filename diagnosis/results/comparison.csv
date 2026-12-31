@@ -1,0 +1,66 @@
+run,trial,case,contacts,stationary,swapOK,timeline
+MCP,1,swap,5,False,False,0:1:C4:began 0:2:E:began 0:3:G:began 417:3:E:ended 417:4:F:began 417:4:F:ended 517:5:F:began 933:1:C4:ended 933:2:F:ended 933:5:G:ended
+MCP,2,swap,5,False,False,0:1:C4:began 0:2:E:began 0:3:G:began 417:3:E:ended 417:4:F:began 417:4:F:ended 517:5:F:began 933:1:C4:ended 933:2:F:ended 933:5:G:ended
+MCP,3,swap,5,False,False,0:1:C4:began 0:2:E:began 0:3:G:began 417:3:E:ended 417:4:F:began 417:4:F:ended 517:5:F:began 933:1:C4:ended 933:2:F:ended 933:5:G:ended
+MCP,4,swap,5,False,False,0:1:C4:began 0:2:E:began 0:3:G:began 417:3:E:ended 417:4:F:began 417:4:F:ended 517:5:F:began 933:1:C4:ended 933:2:F:ended 933:5:G:ended
+MCP,5,swap,5,False,False,0:1:C4:began 0:2:E:began 0:3:G:began 417:3:E:ended 417:4:F:began 417:4:F:ended 517:5:F:began 933:1:C4:ended 933:2:F:ended 933:5:G:ended
+MCP-ordered,1,swap,5,True,False,0:1:C4:began 0:2:E:began 0:3:G:began 417:2:E:ended 417:4:F:began 417:4:F:ended 517:5:F:began 933:1:C4:ended 933:5:F:ended 933:3:G:ended
+MCP-ordered,2,swap,5,True,False,0:1:C4:began 0:2:E:began 0:3:G:began 417:2:E:ended 417:4:F:began 417:4:F:ended 517:5:F:began 933:1:C4:ended 933:5:F:ended 933:3:G:ended
+MCP-ordered,3,swap,5,True,False,0:1:C4:began 0:2:E:began 0:3:G:began 416:2:E:ended 416:4:F:began 416:4:F:ended 517:5:F:began 933:1:C4:ended 933:5:F:ended 933:3:G:ended
+MCP-ordered,4,swap,5,True,False,0:1:C4:began 0:2:E:began 0:3:G:began 416:2:E:ended 416:4:F:began 416:4:F:ended 516:5:F:began 933:1:C4:ended 933:5:F:ended 933:3:G:ended
+MCP-ordered,5,swap,5,True,False,0:1:C4:began 0:2:E:began 0:3:G:began 417:2:E:ended 417:4:F:began 417:4:F:ended 516:5:F:began 933:1:C4:ended 933:5:F:ended 933:3:G:ended
+MCP-final,1,swap,5,True,False,0:1:C4:began 0:2:E:began 0:3:G:began 416:2:E:ended 416:4:F:began 416:4:F:ended 517:5:F:began 933:1:C4:ended 933:5:F:ended 933:3:G:ended
+MCP-final,2,swap,5,True,False,0:1:C4:began 0:2:E:began 0:3:G:began 416:2:E:ended 416:4:F:began 416:4:F:ended 517:5:F:began 933:1:C4:ended 933:5:F:ended 933:3:G:ended
+MCP-final,3,swap,5,True,False,0:1:C4:began 0:2:E:began 0:3:G:began 417:2:E:ended 417:4:F:began 417:4:F:ended 517:5:F:began 933:1:C4:ended 933:5:F:ended 933:3:G:ended
+MCP-final,4,swap,5,True,False,0:1:C4:began 0:2:E:began 0:3:G:began 417:2:E:ended 417:4:F:began 417:4:F:ended 516:5:F:began 933:1:C4:ended 933:5:F:ended 933:3:G:ended
+MCP-final,5,swap,5,True,False,0:1:C4:began 0:2:E:began 0:3:G:began 417:2:E:ended 417:4:F:began 417:4:F:ended 517:5:F:began 933:1:C4:ended 933:5:F:ended 933:3:G:ended
+direct,1,simultaneous,4,True,,0:1:C4:began 0:2:E:began 0:3:F:began 0:4:G:began 900:1:C4:ended 900:2:E:ended 900:3:F:ended 900:4:G:ended
+direct,2,releaseOnly,3,False,,0:5:C4:began 0:6:E:began 0:7:G:began 417:7:E:ended 917:6:C4:ended 917:5:G:ended
+direct,3,delayedOnly,4,False,,0:8:C4:began 0:9:G:began 0:10:F:began 0:10:F:ended 500:11:F:began 917:9:C4:ended 917:8:F:ended 917:11:G:ended
+direct,4,swap,5,False,False,0:12:C4:began 0:13:E:began 0:14:G:began 417:14:E:ended 417:15:F:began 417:15:F:ended 517:16:F:began 933:12:C4:ended 933:13:F:ended 933:16:G:ended
+direct,5,swap,5,False,False,0:17:C4:began 0:18:E:began 0:19:G:began 417:19:E:ended 417:20:F:began 417:20:F:ended 517:21:F:began 933:17:C4:ended 933:18:F:ended 933:21:G:ended
+direct,6,swap,5,False,False,0:22:C4:began 0:23:E:began 0:24:G:began 417:24:E:ended 417:25:F:began 417:25:F:ended 517:26:F:began 933:22:C4:ended 933:23:F:ended 933:26:G:ended
+direct,7,swap,5,False,False,0:27:C4:began 0:28:E:began 0:29:G:began 417:29:E:ended 417:30:F:began 417:30:F:ended 517:31:F:began 933:27:C4:ended 933:28:F:ended 933:31:G:ended
+direct,8,swap,5,False,False,0:32:C4:began 0:33:E:began 0:34:G:began 416:34:E:ended 416:35:F:began 416:35:F:ended 517:36:F:began 933:32:C4:ended 933:33:F:ended 933:36:G:ended
+direct,9,reorder,5,False,False,0:37:C4:began 0:38:E:began 0:39:G:began 417:39:E:ended 417:40:F:began 417:40:F:ended 517:41:F:began 933:37:C4:ended 933:41:F:ended 933:38:G:ended
+direct,10,anchor,5,False,False,0:42:C4:began 0:43:E:began 0:44:G:began 400:44:E:ended 500:45:F:began 500:45:F:ended 500:46:G:began 900:42:C4:ended 900:43:F:ended 900:46:G:ended
+direct,11,deviceIDs,5,False,False,0:47:C4:began 0:48:E:began 0:49:G:began 417:49:E:ended 417:50:F:began 417:50:F:ended 516:51:F:began 933:47:C4:ended 933:48:F:ended 933:51:G:ended
+direct,12,zeroGap,4,False,,0:52:C4:began 0:53:E:began 0:54:G:began 0:55:F:began 0:55:F:ended 417:54:E:ended 917:52:C4:ended 917:53:F:ended
+direct,13,stagger,5,False,False,0:56:C4:began 0:57:E:began 0:58:G:began 416:58:E:ended 416:59:F:began 416:59:F:ended 517:60:F:began 933:60:F:ended 967:56:C4:ended 1000:57:G:ended
+direct,14,finalControl,4,True,,0:61:C4:began 0:62:E:began 0:63:F:began 0:64:G:began 900:61:C4:ended 900:62:E:ended 900:63:F:ended 900:64:G:ended
+clean,1,simultaneous,4,True,,0:1:C4:began 0:2:E:began 0:3:F:began 0:4:G:began 900:1:C4:ended 900:2:E:ended 900:3:F:ended 900:4:G:ended
+clean,2,releaseOnly,3,False,,0:5:C4:began 0:6:E:began 0:7:G:began 417:7:E:ended 916:6:C4:ended 916:5:G:ended
+clean,3,delayedOnly,4,False,,0:8:C4:began 0:9:G:began 0:10:F:began 0:10:F:ended 500:11:F:began 917:9:C4:ended 917:8:F:ended 917:11:G:ended
+clean,4,swap,5,False,False,0:12:C4:began 0:13:E:began 0:14:G:began 416:14:E:ended 416:15:F:began 416:15:F:ended 517:16:F:began 933:12:C4:ended 933:13:F:ended 933:16:G:ended
+clean,5,swap,5,False,False,0:17:C4:began 0:18:E:began 0:19:G:began 417:19:E:ended 417:20:F:began 417:20:F:ended 517:21:F:began 933:17:C4:ended 933:18:F:ended 933:21:G:ended
+clean,6,swap,5,False,False,0:22:C4:began 0:23:E:began 0:24:G:began 417:24:E:ended 417:25:F:began 417:25:F:ended 517:26:F:began 933:22:C4:ended 933:23:F:ended 933:26:G:ended
+clean,7,swap,5,False,False,0:27:C4:began 0:28:E:began 0:29:G:began 417:29:E:ended 417:30:F:began 417:30:F:ended 517:31:F:began 933:27:C4:ended 933:28:F:ended 933:31:G:ended
+clean,8,swap,5,False,False,0:32:C4:began 0:33:E:began 0:34:G:began 417:34:E:ended 417:35:F:began 417:35:F:ended 516:36:F:began 933:32:C4:ended 933:33:F:ended 933:36:G:ended
+clean,9,reorder,5,False,False,0:37:C4:began 0:38:E:began 0:39:G:began 417:39:E:ended 417:40:F:began 417:40:F:ended 517:41:F:began 933:37:C4:ended 933:41:F:ended 933:38:G:ended
+clean,10,anchor,5,False,False,0:42:C4:began 0:43:E:began 0:44:G:began 399:44:E:ended 500:45:F:began 500:45:F:ended 500:46:G:began 900:42:C4:ended 900:43:F:ended 900:46:G:ended
+clean,11,deviceIDs,5,False,False,0:47:C4:began 0:48:E:began 0:49:G:began 416:49:E:ended 416:50:F:began 416:50:F:ended 517:51:F:began 933:47:C4:ended 933:48:F:ended 933:51:G:ended
+clean,12,zeroGap,4,False,,0:52:C4:began 0:53:E:began 0:54:G:began 0:55:F:began 0:55:F:ended 417:54:E:ended 916:52:C4:ended 916:53:F:ended
+clean,13,stagger,5,False,False,0:56:C4:began 0:57:E:began 0:58:G:began 417:58:E:ended 417:59:F:began 417:59:F:ended 517:60:F:began 933:60:F:ended 967:56:C4:ended 1000:57:G:ended
+clean,14,finalControl,4,True,,0:61:C4:began 0:62:E:began 0:63:F:began 0:64:G:began 900:61:C4:ended 900:62:E:ended 900:63:F:ended 900:64:G:ended
+postScene27,1,simultaneous,4,True,,0:1:C4:began 0:2:E:began 0:3:F:began 0:4:G:began 899:1:C4:ended 899:2:E:ended 899:3:F:ended 899:4:G:ended
+postScene27,2,releaseOnly,3,False,,0:5:C4:began 0:6:E:began 0:7:G:began 417:7:E:ended 917:6:C4:ended 917:5:G:ended
+postScene27,3,delayedOnly,4,False,,0:8:C4:began 0:9:G:began 0:10:F:began 0:10:F:ended 500:11:F:began 917:9:C4:ended 917:8:F:ended 917:11:G:ended
+postScene27,4,swap,5,False,False,0:12:C4:began 0:13:E:began 0:14:G:began 417:14:E:ended 417:15:F:began 417:15:F:ended 517:16:F:began 933:12:C4:ended 933:13:F:ended 933:16:G:ended
+postScene27,5,swap,5,False,False,0:17:C4:began 0:18:E:began 0:19:G:began 417:19:E:ended 417:20:F:began 417:20:F:ended 517:21:F:began 933:17:C4:ended 933:18:F:ended 933:21:G:ended
+postScene27,6,swap,5,False,False,0:22:C4:began 0:23:E:began 0:24:G:began 416:24:E:ended 416:25:F:began 416:25:F:ended 517:26:F:began 933:22:C4:ended 933:23:F:ended 933:26:G:ended
+postScene27,7,swap,5,False,False,0:27:C4:began 0:28:E:began 0:29:G:began 416:29:E:ended 416:30:F:began 416:30:F:ended 517:31:F:began 933:27:C4:ended 933:28:F:ended 933:31:G:ended
+postScene27,8,swap,5,False,False,0:32:C4:began 0:33:E:began 0:34:G:began 416:34:E:ended 416:35:F:began 416:35:F:ended 517:36:F:began 933:32:C4:ended 933:33:F:ended 933:36:G:ended
+postScene27,9,reorder,5,False,False,0:37:C4:began 0:38:E:began 0:39:G:began 417:39:E:ended 417:40:F:began 417:40:F:ended 517:41:F:began 933:37:C4:ended 933:41:F:ended 933:38:G:ended
+postScene27,10,anchor,5,False,False,0:42:C4:began 0:43:E:began 0:44:G:began 400:44:E:ended 500:45:F:began 500:45:F:ended 500:46:G:began 900:42:C4:ended 900:43:F:ended 900:46:G:ended
+postScene27,11,deviceIDs,5,False,False,0:47:C4:began 0:48:E:began 0:49:G:began 417:49:E:ended 417:50:F:began 417:50:F:ended 517:51:F:began 933:47:C4:ended 933:48:F:ended 933:51:G:ended
+postScene27,12,zeroGap,4,False,,0:52:C4:began 0:53:E:began 0:54:G:began 0:55:F:began 0:55:F:ended 417:54:E:ended 917:52:C4:ended 917:53:F:ended
+postScene27,13,stagger,5,False,False,0:56:C4:began 0:57:E:began 0:58:G:began 416:58:E:ended 416:59:F:began 416:59:F:ended 517:60:F:began 933:60:F:ended 967:56:C4:ended 1000:57:G:ended
+postScene27,14,finalControl,4,True,,0:61:C4:began 0:62:E:began 0:63:F:began 0:64:G:began 900:61:C4:ended 900:62:E:ended 900:63:F:ended 900:64:G:ended
+more,1,merged,3,False,False,0:1:C4:began 0:2:E:began 0:3:G:began 933:1:C4:ended 933:2:F:ended 933:3:G:ended
+more,2,mergedSort,3,False,False,0:4:C4:began 0:5:E:began 0:6:G:began 933:4:C4:ended 933:5:F:ended 933:6:G:ended
+more,3,mergedFront,3,False,False,0:7:C4:began 0:8:E:began 0:9:G:began 933:7:C4:ended 933:8:F:ended 933:9:G:ended
+more,4,mergedAnchor,3,False,False,0:10:C4:began 0:11:E:began 0:12:G:began 900:10:C4:ended 900:11:F:ended 900:12:G:ended
+more,5,releaseSorted,3,True,,0:13:C4:began 0:14:E:began 0:15:G:began 417:14:E:ended 917:13:C4:ended 917:15:G:ended
+more,6,swapSorted,5,True,False,0:16:C4:began 0:17:E:began 0:18:G:began 417:17:E:ended 417:19:F:began 417:19:F:ended 517:20:F:began 933:16:C4:ended 933:20:F:ended 933:18:G:ended
+more,7,swapFront,5,False,False,0:21:C4:began 0:22:E:began 0:23:G:began 417:21:E:ended 417:24:F:began 417:24:F:ended 517:25:F:began 933:25:C4:ended 933:22:F:ended 933:23:G:ended
+more,8,together,4,True,,0:26:C4:began 0:27:E:began 0:28:F:began 0:29:G:began 900:26:C4:ended 900:27:E:ended 900:28:F:ended 900:29:G:ended
