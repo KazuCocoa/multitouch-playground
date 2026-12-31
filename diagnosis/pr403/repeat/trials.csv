@@ -1,0 +1,6 @@
+device,tool,task,mode,i,passed,errors,peak,contacts,skewMs,holdMs,outerMs,innerMs,gapMs,elapsedMs,calls,inputBytes,textBytes
+iPad-Air-11-inch-M3,appium,swap,direct,1,0,0,3,5,0.0,416.67,933.33,416.67,,1334.33,1,1514,41
+iPad-Air-11-inch-M3,appium,swap,direct,2,0,0,3,5,0.0,416.67,933.33,416.67,,1317.2,1,1514,41
+iPad-Air-11-inch-M3,appium,swap,direct,3,0,0,3,5,0.0,416.67,933.33,416.67,,1318.55,1,1514,41
+iPad-Air-11-inch-M3,appium,swap,direct,4,0,0,3,5,0.0,416.67,933.33,416.67,,1329.18,1,1514,41
+iPad-Air-11-inch-M3,appium,swap,direct,5,0,0,3,5,0.0,416.67,933.33,416.67,,1444.1,1,1514,41

@@ -31,9 +31,9 @@ cd "$root"
 node_modules/.bin/appium server --address 127.0.0.1 --port 48761 > "$out/server.log" 2>&1 &
 server=$!
 cd "$out"
-MT_ORIGINAL=1 bash "$d/wda.sh" "$pad" iPad-Air-11-inch-M3 wdadiag
+MT_EXPLICIT_ZERO=1 MT_ORIGINAL=1 bash "$d/wda.sh" "$pad" iPad-Air-11-inch-M3 wdadiag
 xcrun simctl terminate "$pad" com.facebook.WebDriverAgentRunner.xctrunner || true
 sleep 2
-MT_ORIGINAL=0 bash "$d/wda.sh" "$pad" iPad-Air-11-inch-M3 sorted
+MT_EXPLICIT_ZERO=1 MT_ORIGINAL=0 bash "$d/wda.sh" "$pad" iPad-Air-11-inch-M3 sorted
 python3 "$d/verify.py" "$out/evidence" --extract
 echo "$out/evidence"

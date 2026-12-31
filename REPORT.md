@@ -1,6 +1,6 @@
 # MultiTouch Playground 実測レポート
 
-[追加調査](diagnosis/README.md) では WDA 17.8.1 と独立した XCTest を比較しました。以下の表は初回実験のままです。再現時に当初の iOS 押し替え入力順を使うには MT_ORIGINAL=1 を指定してください。
+[追加調査](diagnosis/README.md) では WDA 17.8.1 と独立した XCTest を比較しました。以下の表は初回実験のままです。再現時に当初の iOS 押し替え入力順を使うには MT_EXPLICIT_ZERO=1 MT_ORIGINAL=1 を指定してください。
 
 **使い分けの目安**　3〜5鍵を同時に押すなら両者を使えます。短い入力で和音を指定できたのは agent-device です。3本を別々の位置から同時に動かす操作は Appium MCP で全機種に届きました。独立した押し替えは同じ Appium 入力でも Android と iOS で結果が分かれました。
 

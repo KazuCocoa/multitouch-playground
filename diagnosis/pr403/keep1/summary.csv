@@ -1,0 +1,2 @@
+device,tool,task,mode,success,n,errors,maxPeak,contacts,skewMs,holdMs,outerMs,innerMs,gapMs,elapsedMs,calls,inputBytes,textBytes
+iPad-Air-11-inch-M3,appium,swap,direct,5,5,0,3,4,0.0,647.75,897.75,397.73,102.21,1290.9,1,1514,41

@@ -176,7 +176,11 @@ async function run(device, tool) {
           };
         });
         if (task === "swap") {
-          const z = pause(0);
+          // XCUITest Driver 13.17.9 removes explicit zero pauses, shifting
+          // later shared ticks. Omit duration to keep the same zero-time slot.
+          const z = android || process.env.MT_EXPLICIT_ZERO === "1"
+            ? pause(0)
+            : { type: "pause" };
           actions = [p[0], p[4], p[2], p[3]].map((pt, j) => ({
             type: "pointer",
             id: "f" + j,
