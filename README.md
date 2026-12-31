@@ -1,38 +1,35 @@
 # MultiTouch Playground
 
-[W3C Actions 開発版での押し替え成功と再現手順](diagnosis/pr403/README.md)
+Play a chord, move one finger, and see which contacts the app actually receives. Touch Lab is a native piano for iPhone, iPad and Android with a common event log and a repeatable MCP benchmark.
 
-[押し替えの追加調査と再検証](diagnosis/README.md)
+[Paired driver and WDA experiment](diagnosis/paired/README.md) · [Original benchmark](REPORT.md) · [iPad video](results/demo.mp4) · [Trial data](results/trials.csv)
 
-**Touch Lab** は iPhone、iPad、Android で和音を弾きながら、どの指がどの鍵に触れたかを調べる小さな実験アプリです。Swift / UIKit と Java / Android View の2実装が同じ形式で接触を記録します。
+<img src="results/iPad-Air-11-inch-M3.png" width="400" alt="C, E and G held on iPad"> <img src="results/Pixel6.png" width="260" alt="C, E and G held on Android">
 
-[測定結果](REPORT.md) · [試行別 CSV](results/trials.csv) · [入力とイベント](results/raw.jsonl) · [iPad の実行動画](results/demo.mp4)
+## Play
 
-<img src="results/iPad-Air-11-inch-M3.png" width="400" alt="iPad のドミソ"> <img src="results/Pixel6.png" width="260" alt="Android のドミソ">
+The keyboard spans C4 through C5, with eight white and five black keys. Slide between notes or hold several at once. Each contact gets a number and color. The dotted XY area accepts touches and displays a miniature map of recent paths across the entire screen. Events shows recent presses, changes of note and releases. Lift all fingers and tap Reset to clear the counter, paths and log.
 
-## 弾き方
+Both apps synthesize the fundamental and harmonics locally. Notes decay over about six seconds. No network or recorded samples are needed.
 
-白鍵8、黒鍵5の C4〜C5。鍵の上を滑らせると音が切り替わります。色と数字は指ごとの ID です。上のドット領域でも指を動かせます。XY は画面全体を縮小した軌跡、EVENTS は開始・鍵の切替・終了などの直近の履歴です。指を離して Reset を押すと軌跡・カウンター・ログを消去します。音は端末内で基音と倍音を合成し、鍵ごとに約6秒で減衰します。音源ファイルやネット接続は不要です。
+## Build the apps
 
 ### iOS Simulator
 
-macOS、Xcode、iOS 26.5 ランタイムを使います。以下は自分で試すための新規 iPhone です。iPad は機種部分を iPad-Air-11-inch-M3 に変更します。
+Use macOS, Xcode and the iOS 26.5 runtime. From the repository root, create a disposable iPhone or substitute `iPad-Air-11-inch-M3` for `iPhone-16`.
 
 ```sh
 id=$(xcrun simctl create TouchLab com.apple.CoreSimulator.SimDeviceType.iPhone-16 com.apple.CoreSimulator.SimRuntime.iOS-26-5)
 xcrun simctl bootstatus "$id" -b
 bash build.sh "$id"
 open -a Simulator --args -CurrentDeviceUDID "$id"
-# 使用後
-xcrun simctl shutdown "$id"
-xcrun simctl delete "$id"
 ```
 
-ビルド先は Keys.app です。実機用の署名や配布設定は含みません。
+The Swift/UIKit build produces Keys.app for Simulator. Physical device signing is outside this setup. When finished, run `xcrun simctl shutdown "$id"` and `xcrun simctl delete "$id"`.
 
 ### Android
 
-JDK 21、Android SDK Platform 36、Build Tools 36.0.0、platform-tools、zip が必要です。JAVA_HOME と ANDROID_HOME を設定してください。
+Install JDK 21, Android SDK Platform 36, Build Tools 36.0.0, platform-tools and zip. Set JAVA_HOME and ANDROID_HOME. Replace YOUR_SERIAL with the target serial.
 
 ```sh
 bash android/build.sh
@@ -40,20 +37,24 @@ adb -s YOUR_SERIAL install -r android/build/keys.apk
 adb -s YOUR_SERIAL shell am start -n lab.touch.keys/.Main
 ```
 
-検証用の debuggable APK です。署名用のローカル鍵は初回ビルド時に android/build 内で生成します。異なる鍵でインストール済みの同名アプリには上書きできません。
+This Java/View build creates a debuggable APK and generates a local signing key in android/build on first use. Android will reject an update if the installed app uses a different signing key.
 
-## ベンチマークの再実行
+## Run the benchmark
 
-Apple Silicon の Mac でリポジトリ直下から実行します。Node 24、npm 11、Python 3、上記の SDK を使用。Android には emulator、avdmanager、adb を PATH に追加し、API 36 Google APIs arm64-v8a のイメージと Pixel 6 プロファイルを用意します。個別実行の場合は対象の SDK のみ必要です。
+Use an Apple Silicon Mac with Node 24, npm 11, Python 3 and the SDKs for your chosen platforms. For Android, add emulator, avdmanager and adb to PATH and install the API 36 Google APIs arm64-v8a image and Pixel 6 device profile.
 
 ```sh
 npm ci
-bash run.sh all     # ios または android も指定可能
+bash run.sh all
 ```
 
-run.sh は専用端末とローカル Appium を起動し、終了時に破棄します。ポート競合時は停止します。並列に複数起動しないでください。結果は runs-日時 に保存します。標準は各5回で、短縮例は `N=1 PHOTO= bash run.sh ios`。端末の初期化、ビルド、MCP 初期化、写真・動画撮影は操作時間の集計から外しています。生の実行ログにはローカルパス等が含まれるため Git 管理対象外です。
+Choose `ios` or `android` to run one platform. The default uses released packages. The [paired PR instructions](diagnosis/paired/README.md) build both development revisions. See also the [standalone XCTest investigation](diagnosis/README.md) and [WDA-only experiment](diagnosis/pr403/README.md).
 
-- client.mjs が公式 stdio サーバーを子プロセスとして起動します。bench.mjs は専用端末 ID を *.id から読み、アプリの layout.json に合わせて MCP 入力を組み立てます。
-- iOS は `xcrun simctl get_app_container "$id" lab.touch.Keys data` 配下の Documents、Android は `adb -s YOUR_SERIAL shell run-as lab.touch.keys cat files/events.ndjson` で記録を読めます。同じ場所に reset ファイルを置くと全指の離鍵後に消去されます。
-- 各行の id はリセット後の接触順、t は UITouch.timestamp または MotionEvent.eventTime を秒に直した単調時刻です。座標の原点は左上で iOS は pt、Android は px。active はその行を処理した直後の指の数です。同時接触でも配列内では順番に処理します。
-- 再集計だけなら `python3 score.py results`。元の測定環境・条件・判定基準は [REPORT.md](REPORT.md) にあります。数値は raw.jsonl の i が正の試行から再構成できます。
+The runner starts a local Appium server, creates disposable targets and cleans them up on exit. It stops on port conflicts. Run one experiment at a time. Results go to a timestamped runs directory. Five repetitions are standard. For a short run without media capture, use `N=1 PHOTO= bash run.sh ios`. Local logs may contain machine paths and are ignored by Git.
+
+## Inspect the evidence
+
+- client.mjs starts both official MCP servers over stdio. bench.mjs reads the target IDs from local .id files and builds gestures from the app's layout.json.
+- For iOS, look in Documents under the path returned by `xcrun simctl get_app_container "$id" lab.touch.Keys data`. On Android, run `adb -s YOUR_SERIAL shell run-as lab.touch.keys cat files/events.ndjson`. Creating a file named reset next to the log clears it after all fingers lift.
+- Each line records the anonymous contact ID, phase, key, position and active count after processing that contact. The monotonic timestamp t is in seconds from UITouch.timestamp or MotionEvent.eventTime. Coordinates start at the top left in iOS points or Android pixels. Simultaneous events can share timestamps.
+- Run `python3 score.py results` to rebuild the original CSV files from [raw.jsonl](results/raw.jsonl). Only positive trial numbers count. See [the report](REPORT.md) for thresholds and limitations.

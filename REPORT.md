@@ -1,56 +1,57 @@
-# MultiTouch Playground 実測レポート
+# MultiTouch Playground benchmark
 
-[追加調査](diagnosis/README.md) では WDA 17.8.1 と独立した XCTest を比較しました。以下の表は初回実験のままです。再現時に当初の iOS 押し替え入力順を使うには MT_EXPLICIT_ZERO=1 MT_ORIGINAL=1 を指定してください。
+Both tools played chords of three to five notes on all three devices. Agent-device needed fewer bytes to express a chord. Appium sent three fingers along independent paths in a single call. Changing E to F while holding C and G exposed a difference between the released iOS and Android backends.
 
-**使い分けの目安**　3〜5鍵を同時に押すなら両者を使えます。短い入力で和音を指定できたのは agent-device です。3本を別々の位置から同時に動かす操作は Appium MCP で全機種に届きました。独立した押し替えは同じ Appium 入力でも Android と iOS で結果が分かれました。
+These tables preserve the original runs. See the [independent XCTest tests](diagnosis/README.md), [WDA development build](diagnosis/pr403/README.md) and [paired driver and WDA tests](diagnosis/paired/README.md) for follow-up work. To reproduce the original iOS source order and explicit zero pauses, run `MT_EXPLICIT_ZERO=1 MT_ORIGINAL=1 bash run.sh ios`.
 
-## コマンドの成功と指の動きが違った場面
+## What reached the app
 
-- **iOS の押し替え**　Appium の呼び出しは正常終了しましたが、計10試行で合格は0。iPad の初回では 0 ms に ID 1・2・3 がド・ミ・ソで始まり、約417 ms に ID 3 がミの位置で終了。ファに ID 4 が同時刻に発生・終了し、約517 ms に ID 5 が追加されました。ドの指も途中で他鍵へ移っています。3指の最大値は合っていても、期待する4接触に対して5接触です。[初案](results/initial-swap.jsonl)ではミとファに同じ入力源を再利用し、本測定では別の入力源に分けました。静止を同位置への move に置き換えた予備試行でも再現。異常が生じる内部層までは特定していません。
-- **Android の押し替え**　Appium で5/5。ド・ソの接触時間の中央値は926.5 ms、ミ・ファは407.5 ms、押し替えの空白は103 ms。例として、最初の2本の接触が終わる前にミだけが離れ、ファが別の接触として始まることを ID で確認しました。
-- **agent-device の代替操作**　2回の tap ではド・ソも一度離れて別 ID で始まり、合計6接触。順次 pan は最大1本です。どちらも元課題を直接指定できないため、表では代替と明記しました。非対応を直接操作の失敗としては数えていません。
-- **負荷によるばらつき**　Android の Appium を iOS と一部並行で動かした[初回](results/parallel/summary.csv)は13/30。4鍵の開始差中央値は49 ms、スワイプの接触時間中央値は767 ms でした。本表は iOS の操作終了後に Android の両ツールを順に実行した分です。開始差と保持時間の改善は確認できましたが、負荷とキャッシュなどの影響は切り分けていません。iOS 側の一部試行も他端末と重なっており、僅差の速度比較には使えません。
+- **iOS note change.** Appium reported success, but none of ten trials passed. On the first iPad trial, IDs 1, 2 and 3 started on C, E and G. At approximately 417 ms, ID 3 ended on E. ID 4 began and ended on F at that same timestamp. ID 5 began on F around 517 ms. The contact starting on C also moved. Peak concurrency was three, yet five contacts appeared where four were expected. The [first attempt](results/initial-swap.jsonl) reused one pointer for E and F. The benchmark gave them separate sources. A preliminary test with stationary moves also reproduced the issue.
+- **Android note change.** All five Appium trials passed. Median contact duration was 926.5 ms for C and G and 407.5 ms for E and F. The median gap was 103 ms. The same C and G contacts spanned the change.
+- **Agent-device alternatives.** Two chord taps lifted C and G between calls, producing six contacts. Three sequential pans peaked at one finger. The API could not express these tasks directly. The tables label the alternatives separately.
+- **Concurrent activity.** The [first Android Appium run](results/parallel/summary.csv) overlapped with iOS testing and passed 13 of 30 trials. Median four-note onset spread was 49 ms and median swipe duration was 767 ms. The Android tables use a repeat after iOS operations finished. Load and caching were not isolated. Some iOS measurements overlapped with other activity, so small timing differences are inconclusive.
 
-## 5回ずつの結果
+## Five trials per task
 
-成功列は合格数/試行数。以降の各組は **Appium / agent-device** の順です。代替を含む操作の詳細は末尾に記載します。
+Pass counts are shown separately. Paired values read **Appium / agent-device**. Peak is the highest simultaneous contact count. Other measurements are rounded medians across all five attempts, including failures. Hold is the median across contacts within each trial. For E → F, the table uses contacts starting on C and G. A contact can outlive its stay on a key.
+
 
 ### iPad Air 11″ M3
 
-|課題|Appium 成功|agent 成功|最大同時数|開始差 ms|保持 ms|操作 ms|送信 B|応答 B|
+|Task|Appium passes|Agent passes|Peak|Onset spread ms|Hold ms|Call ms|Input B|Reply B|
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-|ドミソ 100 ms|5/5|5/5|3 / 3|0 / 0|117 / 117|508 / 384|805 / 143|41 / 15|
-|ドミソ 800 ms|5/5|5/5|3 / 3|0 / 0|800 / 800|1098 / 1066|805 / 143|41 / 15|
-|ドミソシ 500 ms|5/5|5/5|4 / 4|0 / 0|500 / 500|830 / 762|1054 / 162|41 / 15|
-|ドミソシド 500 ms|5/5|5/5|5 / 5|0 / 0|500 / 500|853 / 770|1303 / 181|41 / 15|
-|ミ → ファ|0/5|代替 0/5|3 / 3|0 / 0|675 / 417|1332 / 1471|1670 / 286|41 / 30|
-|3本指スワイプ|5/5|代替 0/5|3 / 1|0 / 1514|500 / 500|857 / 2273|930 / 398|41 / 92|
+|C E G 100 ms|5/5|5/5|3 / 3|0 / 0|117 / 117|508 / 384|805 / 143|41 / 15|
+|C E G 800 ms|5/5|5/5|3 / 3|0 / 0|800 / 800|1098 / 1066|805 / 143|41 / 15|
+|C E G B 500 ms|5/5|5/5|4 / 4|0 / 0|500 / 500|830 / 762|1054 / 162|41 / 15|
+|C E G B C5 500 ms|5/5|5/5|5 / 5|0 / 0|500 / 500|853 / 770|1303 / 181|41 / 15|
+|E → F|0/5|Alt. 0/5|3 / 3|0 / 0|675 / 417|1332 / 1471|1670 / 286|41 / 30|
+|Three-finger swipe|5/5|Alt. 0/5|3 / 1|0 / 1514|500 / 500|857 / 2273|930 / 398|41 / 92|
 
 ### iPhone 16
 
-|課題|Appium 成功|agent 成功|最大同時数|開始差 ms|保持 ms|操作 ms|送信 B|応答 B|
+|Task|Appium passes|Agent passes|Peak|Onset spread ms|Hold ms|Call ms|Input B|Reply B|
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-|ドミソ 100 ms|5/5|5/5|3 / 3|0 / 0|117 / 116|487 / 392|802 / 140|41 / 15|
-|ドミソ 800 ms|5/5|5/5|3 / 3|0 / 0|800 / 800|1106 / 1078|802 / 140|41 / 15|
-|ドミソシ 500 ms|5/5|5/5|4 / 4|0 / 0|500 / 500|819 / 774|1050 / 158|41 / 15|
-|ドミソシド 500 ms|5/5|5/5|5 / 5|0 / 0|500 / 500|860 / 773|1298 / 176|41 / 15|
-|ミ → ファ|0/5|代替 0/5|3 / 3|0 / 0|675 / 416|1323 / 1475|1666 / 280|41 / 30|
-|3本指スワイプ|5/5|代替 0/5|3 / 1|0 / 1552|499 / 500|840 / 2308|927 / 395|41 / 89|
+|C E G 100 ms|5/5|5/5|3 / 3|0 / 0|117 / 116|487 / 392|802 / 140|41 / 15|
+|C E G 800 ms|5/5|5/5|3 / 3|0 / 0|800 / 800|1106 / 1078|802 / 140|41 / 15|
+|C E G B 500 ms|5/5|5/5|4 / 4|0 / 0|500 / 500|819 / 774|1050 / 158|41 / 15|
+|C E G B C5 500 ms|5/5|5/5|5 / 5|0 / 0|500 / 500|860 / 773|1298 / 176|41 / 15|
+|E → F|0/5|Alt. 0/5|3 / 3|0 / 0|675 / 416|1323 / 1475|1666 / 280|41 / 30|
+|Three-finger swipe|5/5|Alt. 0/5|3 / 1|0 / 1552|499 / 500|840 / 2308|927 / 395|41 / 89|
 
 ### Pixel 6
 
-|課題|Appium 成功|agent 成功|最大同時数|開始差 ms|保持 ms|操作 ms|送信 B|応答 B|
+|Task|Appium passes|Agent passes|Peak|Onset spread ms|Hold ms|Call ms|Input B|Reply B|
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-|ドミソ 100 ms|5/5|5/5|3 / 3|23 / 16|110 / 100|160 / 149|806 / 144|41 / 15|
-|ドミソ 800 ms|5/5|5/5|3 / 3|19 / 16|815 / 800|863 / 855|806 / 144|41 / 15|
-|ドミソシ 500 ms|5/5|5/5|4 / 4|22 / 24|514 / 500|558 / 564|1055 / 163|41 / 15|
-|ドミソシド 500 ms|5/5|5/5|5 / 5|18 / 32|514 / 500|563 / 568|1304 / 182|41 / 15|
-|ミ → ファ|5/5|代替 0/5|3 / 3|22 / 16|926 / 400|967 / 1012|1671 / 288|41 / 30|
-|3本指スワイプ|5/5|代替 0/5|3 / 1|21 / 1131|485 / 500|532 / 1713|935 / 399|41 / 93|
+|C E G 100 ms|5/5|5/5|3 / 3|23 / 16|110 / 100|160 / 149|806 / 144|41 / 15|
+|C E G 800 ms|5/5|5/5|3 / 3|19 / 16|815 / 800|863 / 855|806 / 144|41 / 15|
+|C E G B 500 ms|5/5|5/5|4 / 4|22 / 24|514 / 500|558 / 564|1055 / 163|41 / 15|
+|C E G B C5 500 ms|5/5|5/5|5 / 5|18 / 32|514 / 500|563 / 568|1304 / 182|41 / 15|
+|E → F|5/5|Alt. 0/5|3 / 3|22 / 16|926 / 400|967 / 1012|1671 / 288|41 / 30|
+|Three-finger swipe|5/5|Alt. 0/5|3 / 1|21 / 1131|485 / 500|532 / 1713|935 / 399|41 / 93|
 
-### 準備時間
+### Setup times
 
-|機種|MCP|接続 ms|セッション作成 / open ms|
+|Device|MCP|Connect ms|Create session or open ms|
 |---|---|---:|---:|
 |iPad Air 11″ M3|appium|529|4528|
 |iPad Air 11″ M3|agent|99|14111|
@@ -59,27 +60,27 @@
 |Pixel 6|appium|697|4481|
 |Pixel 6|agent|64|4770|
 
-## 測定方法
+## Protocol
 
-固定入力を Node から送り、モデルによるツール選択・推論・再試行は含めていません。両方とも @modelcontextprotocol/sdk 1.32.3 の Client で公式 MCP サーバーに stdio 接続しました。CLI は端末準備、ログ回収、撮影、終了処理に使っています。入力の注入はすべて MCP です。
+A Node client sent fixed inputs through the official MCP servers over stdio using @modelcontextprotocol/sdk 1.32.3. No model selected tools, generated gestures or retried calls. CLI tools handled setup, evidence collection, capture and cleanup. All benchmark gestures went through MCP.
 
-- Appium MCP 3.27.1 の appium_session_management と appium_perform_actions。W3C Actions で各 touch pointer に座標・押下・待機・移動・離鍵を設定。Appium 4.2.0、XCUITest driver 13.17.9 と WebDriverAgent 17.8.0、Android は UiAutomator2 driver 10.13.4 と server 11.10.10。
-- agent-device 0.22.21 の open、gesture、close。Android は ADB 接続で com.callstack.agentdevice.snapshothelper の稼働を確認。iOS は AgentDeviceRunner の XCTest 合成イベント。Runner ログに agent-device-gesture-plan を確認。インストール版の tools/list で tap は2〜5点・共通 holdMs、pan は1〜2点、path は1接触と確認しました。[スキーマ](results/gesture-schema.json)も保存しています。
-- Xcode 27.3、iOS / iPadOS 26.5、Pixel 6 AVD API 36 Google APIs arm64。縦向き。機種内は同一アプリ・座標。各セッションで100 ms の和音を1度送ってから6課題を順に5周。iPad と Android は Appium 先行、iPhone は逆順。毎試行、全離鍵後にアプリの状態をクリアし、消去応答を確認しています。
+- Appium MCP 3.27.1 used appium_session_management and appium_perform_actions. The W3C sources specified positions, presses, pauses, motion and releases. Appium 4.2.0 ran XCUITest Driver 13.17.9 with WebDriverAgent 17.8.0 on iOS and UiAutomator2 Driver 10.13.4 with server 11.10.10 on Android.
+- Agent-device 0.22.21 used open, gesture and close. AgentDeviceRunner logged agent-device-gesture-plan on iOS. On Android, ADB showed com.callstack.agentdevice.snapshothelper running. The [installed schema](results/gesture-schema.json) allows two to five tap points with one holdMs value, one or two pan pointers and one contact for path.
+- Xcode 27.3, iOS and iPadOS 26.5, and Pixel 6 AVD API 36 Google APIs arm64. Portrait orientation. Both tools used identical targets on each device. Each session began with one 100 ms warm-up chord followed by five rounds of six tasks. Appium ran first on iPad and Android, second on iPhone. Each trial started after the app acknowledged a reset with all contacts released.
 
-### 合格条件
+## Pass criteria
 
-アプリの生イベントだけで判定し、ツールのエラー件数は独立に記録します。時刻は OS のイベント時刻なので、開始差 0 は同じ時刻が記録されたことを意味します。物理的な同時性や発音遅延は測っていません。
+The scorer evaluates app events independently of tool errors. Equal timestamps only show that the OS reported the same time. These tests do not measure acoustic latency or physical simultaneity.
 
-1. 指定した鍵の組み合わせ、接触数、最大同時数が一致。最初の和音の開始差は35 ms 以内。各 ID は began から ended まで続き、途中は moved のみ。最後は全離鍵。キャンセルは不合格。
-2. 押下位置は標的から5座標単位以内。静止課題では全サンプルが同じ鍵・同じ許容範囲に収まること。各接触の保持時間は指定の ±60 ms。これらは実験用の許容幅です。
-3. 押し替えはド・ソが同一 ID のまま各900 ms。ミを400 ms で離し、100 ±60 ms 後にファを400 ms 押す。Appium は4つの入力源を同じ tick 列に整列。agent は独立した離鍵を指定できないため、400 ms の三和音を2回、間に100 ms の待機を挟んで送信。
-4. スワイプはドミソから画面高の18%を上方向へ500 ms。全指に移動があり横ずれと終点誤差は10以内。agent は指定した3点の同時 pan を表現できないため、同じ始点と変位で1本ずつ3回送信。代替試験は API の実行エラーと区別します。
+1. Starting notes, contact count and peak concurrency must match. Initial onset spread must be at most 35 ms. Every ID must begin, optionally move, then end. Cancellation fails. The final active count must be zero.
+2. The initial position must be within five coordinate units of the target. Stationary contacts must remain within that radius and on the same key. Each duration must be within 60 ms of its target.
+3. Hold C and G for 900 ms with stable IDs. Lift E at 400 ms, wait 100 ±60 ms, then hold F for 400 ms. Appium aligns four sources on shared ticks. The agent-device alternative sends two 400 ms chords with a 100 ms wait.
+4. Swipe upward from C, E and G by 18% of screen height over 500 ms. Each finger must move, with at most ten units of horizontal drift and endpoint error. The alternative sends the same three pans sequentially.
 
-### 集計の読み方
+## Measurement boundaries
 
-表のペアは左が Appium、右が agent-device。最大同時数以外の測定値は成否を問わず5試行の中央値を整数に丸めた値です。保持は試行内の各接触の中央値、押し替えだけはド・ソで開始した接触の中央値です。接触が途中で別鍵に移った場合も ID が続いた時間を数えるので、保持の長さだけでは合格になりません。
+Call time sums MCP callTool round trips and adds the requested 100 ms wait for the two-chord alternative. Direct tasks use one call. The two alternatives use two and three calls. Input counts UTF-8 bytes of the JSON name and arguments. Reply counts text content bytes. JSON-RPC framing and tokens are excluded.
 
-操作時間は MCP callTool の往復時間の合計で、代替押し替えには指定待機100 ms も加算。直接操作は各1呼び出し、代替の押し替えは2回、代替スワイプは3回。送信は name と arguments の JSON、応答は content の text 合計を UTF-8 バイトで計測し、JSON-RPC の外枠やトークンは除外。準備は MCP 接続とセッション開始を分けて各1回記録しました。サーバー起動、アプリの事前配備、試行間の待機、ログ取得、撮影は除外。ビルドキャッシュや runner の再利用条件が異なるため、準備時間は参考値です。
+Setup separates MCP connection and session creation or open, measured once per session. Server startup, prior installation, between-trial waits, log reads and capture are excluded. Cache and runner reuse varied. These small virtual-device samples do not establish performance on hardware or other releases. The silent [iPad video](results/demo.mp4) includes the original failed change.
 
-[詳細 CSV](results/summary.csv) · [試行ごとの CSV](results/trials.csv) · [生データ](results/raw.jsonl) · [セッション準備](results/setup.jsonl)。i=0 は準備または撮影用です。少数試行・仮想端末での結果であり、実機、他の OS・ツール版、音質、音声の出力遅延は未検証です。動画は無音で、押し替え異常も含む実際の iPad 画面です。
+[Summary](results/summary.csv) · [Trials](results/trials.csv) · [Raw events](results/raw.jsonl) · [Setup](results/setup.jsonl). Trial zero marks warm-up or capture.
