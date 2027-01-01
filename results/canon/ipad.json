@@ -1,0 +1,55 @@
+{
+  "contacts": 468,
+  "peak": 4,
+  "receipt": {
+    "spanMs": 84380
+  },
+  "requested": 84380,
+  "finalOverlapMs": 2744,
+  "maxRestMs": 74,
+  "frames": 1577,
+  "boundaries": [
+    {
+      "boundary": 1,
+      "splitMs": 1754,
+      "betweenRequestsMs": 296,
+      "continuousMs": 63
+    },
+    {
+      "boundary": 2,
+      "splitMs": 1749,
+      "betweenRequestsMs": 333,
+      "continuousMs": 69
+    },
+    {
+      "boundary": 3,
+      "splitMs": 1614,
+      "betweenRequestsMs": 317,
+      "continuousMs": 71
+    },
+    {
+      "boundary": 4,
+      "splitMs": 1607,
+      "betweenRequestsMs": 344,
+      "continuousMs": 42
+    },
+    {
+      "boundary": 5,
+      "splitMs": 1808,
+      "betweenRequestsMs": 334,
+      "continuousMs": 44
+    },
+    {
+      "boundary": 6,
+      "splitMs": 1792,
+      "betweenRequestsMs": 429,
+      "continuousMs": 37
+    },
+    {
+      "boundary": 7,
+      "splitMs": 1027,
+      "betweenRequestsMs": 334,
+      "continuousMs": 66
+    }
+  ]
+}
