@@ -1,6 +1,7 @@
 // Run from the project root against a dedicated Android emulator or iOS simulator.
 import { connect } from "../client.mjs";
-import { performanceActions, score } from "./sea-glass.mjs";
+import { summarize, verifyContacts } from "./verify.mjs";
+import { performanceActions, notes } from "./sea-glass.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -8,7 +9,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import assert from "node:assert/strict";
 
 const [serial, folder] = process.argv.slice(2);
-const ios = /^[0-9a-f-]{36}$/i.test(serial);
+const ios = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(serial);
 if ((!ios && !/^emulator-\d+$/.test(serial)) || !folder)
   throw Error("Usage: node music/play.mjs DEVICE_ID OUTPUT");
 const adb = (...args) => execFileSync("adb", ["-s", serial, ...args], { encoding: "utf8" }).trim();
@@ -35,6 +36,14 @@ async function call(name, args) {
   if (response.isError) throw Error(text);
   return text;
 }
+async function waitUntil(ready, label) {
+  const deadline = performance.now() + 5000;
+  while (!ready()) {
+    if (performance.now() >= deadline) throw Error("Timed out waiting for " + label);
+    await sleep(75);
+  }
+}
+
 const perform = (actions) => call("appium_perform_actions", { actions });
 let session,
   recording = false;
@@ -45,6 +54,7 @@ try {
         "appium:automationName": automationName,
         "appium:udid": serial,
         "appium:bundleId": "lab.touch.Keys",
+        ...(process.env.WDA_URL ? { "appium:webDriverAgentUrl": process.env.WDA_URL } : {}),
         "appium:wdaLocalPort": 8264,
         "appium:mjpegServerPort": 9264,
         "appium:derivedDataPath": resolve(folder, "wda"),
@@ -81,8 +91,23 @@ try {
     const applied = JSON.parse(await call("appium_driver_settings", { action: "get" }));
     for (const key in settings) assert.equal(applied[key], 0);
   }
-  await sleep(1300);
+  async function reset() {
+    if (ios) writeFileSync(resolve(docs, "reset"), "");
+    else files("touch", "files/reset");
+    await waitUntil(
+      () => (ios ? !existsSync(resolve(docs, "reset")) : !files("ls", "files").includes("reset")),
+      "reset",
+    );
+  }
+  await reset();
+  // A reset acknowledgement also confirms that the relaunched app is listening.
+  await waitUntil(
+    () =>
+      ios ? existsSync(resolve(docs, "layout.json")) : files("ls", "files").includes("layout.json"),
+    "keyboard layout",
+  );
   const first = layout();
+  assert(first.chromatic?.length, "Install the two-octave Playground build first");
   if (first.chromatic.length === 13) {
     await perform([
       {
@@ -97,19 +122,12 @@ try {
         ],
       },
     ]);
-    await sleep(350);
+    await waitUntil(() => layout().chromatic?.length === 25, "two-octave layout");
   }
   const board = layout();
   const actions = performanceActions(board);
   save("layout.json", board);
   save("actions.json", actions);
-  async function reset() {
-    if (ios) writeFileSync(resolve(docs, "reset"), "");
-    else files("touch", "files/reset");
-    await sleep(400);
-    assert(ios ? !existsSync(resolve(docs, "reset")) : !files("ls", "files").includes("reset"));
-  }
-  await reset();
   if (process.env.CHECK_KEYS === "1") {
     await perform([
       {
@@ -128,9 +146,9 @@ try {
     await sleep(400);
     const scale = read("events.ndjson").split("\n").map(JSON.parse);
     save("scale.json", scale);
-    assert.deepEqual(
-      scale.filter((e) => e.phase === "began").map((e) => e.key),
-      board.chromatic.map((k) => k.key),
+    verifyContacts(
+      scale,
+      notes.map((_, i) => [i]),
     );
     await reset();
   }
@@ -145,39 +163,12 @@ try {
   await sleep(850);
   const events = read("events.ndjson").split("\n").map(JSON.parse);
   save("events.json", events);
-  assert.equal(events.length, score.length * 6);
-  const ids = new Set();
-  score.forEach(({ keys }, i) => {
-    const group = events.slice(i * 6, i * 6 + 6);
-    assert.deepEqual(
-      group.map((e) => e.active),
-      [1, 2, 3, 2, 1, 0],
-    );
-    assert.deepEqual(
-      group
-        .slice(0, 3)
-        .map((e) => e.key)
-        .sort(),
-      keys.map((k) => board.chromatic[k].key).sort(),
-    );
-    for (const e of group.slice(0, 3)) {
-      assert.equal(e.phase, "began");
-      assert(!ids.has(e.id));
-      ids.add(e.id);
-      assert(
-        group.slice(3).some((up) => up.id === e.id && up.phase === "ended" && up.key === e.key),
-      );
-    }
-  });
+  const timing = summarize(events, actions);
   const summary = {
     title: "Sea Glass",
     automationName,
-    chords: score.length,
-    contacts: ids.size,
-    events: events.length,
-    spanMs: ios
-      ? Math.round((events.at(-1).t - events[0].t) * 1000)
-      : events.at(-1).receivedMs - events[0].receivedMs,
+    ...timing,
+    spanMs: (timing.receipt ?? timing.event).spanMs,
     callMs,
   };
   save("summary.json", summary);

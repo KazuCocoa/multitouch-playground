@@ -51,9 +51,9 @@ CHECK_KEYS=1 node music/play.mjs emulator-5588 runs-android
 CHECK_KEYS=1 node music/play.mjs YOUR_SIMULATOR_UUID runs-ios
 ```
 
-The default server is http://127.0.0.1:4723. Override APPIUM_URL as needed. For Espresso, build Android with ESPRESSO=1, install the matching signed instrumentation, and set DRIVER=Espresso and CUSTOM=1. CUSTOM=1 skips server installation, so use it only with a preinstalled server. RECORD=1 requests a WebM recording from the local Android emulator. The app uses the same local synth for manual and automated playing.
+The default server is http://127.0.0.1:4723. Override APPIUM_URL as needed. For an existing WebDriverAgent on the target simulator, set WDA_URL to its local HTTP address. For Espresso, build Android with ESPRESSO=1, install the matching signed instrumentation, and set DRIVER=Espresso and CUSTOM=1. CUSTOM=1 skips server installation, so use it only with a preinstalled server. RECORD=1 requests a WebM recording from the local Android emulator. The app uses the same local synth for manual and automated playing.
 
-The client reads the chromatic coordinates from layout.json, switches range as needed and sends the whole score in one appium_perform_actions request. CHECK_KEYS=1 also plays each of the 25 keys separately before the piece. The client checks every note and paired release against the app event log. Driver scheduling affects the tempo. Use one octave for the original gesture benchmarks.
+The client reads the chromatic coordinates from layout.json, switches range as needed and sends the whole score in one appium_perform_actions request. CHECK_KEYS=1 also plays each of the 25 keys separately before the piece. The client checks every note and paired release against the score. Run `node --test music/verify.test.mjs` to test the verifier. Each summary.json separates the requested duration, the event timestamps, the time the app received the events and the MCP call. A chord window runs from its first press to its last lift. The rests between these windows should add up to 3,605 ms of the 11,635 ms score. Neither clock measures audio. Driver scheduling affects the tempo. Use one octave for the original gesture benchmarks.
 
 ## Run the benchmark
 

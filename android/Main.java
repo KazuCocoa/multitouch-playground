@@ -143,24 +143,34 @@ public class Main extends Activity {
       whiteCount = expanded ? whites.length : 8;
       blackCount = expanded ? blacks.length : 5;
       float rowHeight = split ? (bottom - board - 10 * unit) / 2 : bottom - board;
-      JSONArray chromatic = new JSONArray();
-      JSONArray points = new JSONArray();
-      try (PrintWriter f = new PrintWriter(new File(getFilesDir(), "layout.json"))) {
-        for (int j = 0; j < whiteCount; j++) {
-          boolean upper = split && j >= 7;
-          float u = (w - 2 * pad) / (split ? (upper ? 8 : 7) : whiteCount);
-          float x = pad + (upper ? j - 7 : j) * u;
-          float y = split && !upper ? bottom - rowHeight : board;
-          int key = whites[j];
-          notes[key] = new RectF(x + unit, y, x + u - unit, y + rowHeight);
-          points.put(point(notes[key]));
-          if (j + 1 < whiteCount && whites[j + 1] == key + 2)
-            notes[key + 1] = new RectF(x + .69f * u, y, x + 1.31f * u, y + .57f * rowHeight);
-        }
+      for (int j = 0; j < whiteCount; j++) {
+        boolean upper = split && j >= 7;
+        int rowKeys = split ? (upper ? 8 : 7) : whiteCount;
+        float width = (w - 2 * pad) / rowKeys;
+        float x = pad + (upper ? j - 7 : j) * width;
+        float y = split && !upper ? bottom - rowHeight : board;
+        int key = whites[j];
+        notes[key] = new RectF(x + unit, y, x + width - unit, y + rowHeight);
+        if (j + 1 < whiteCount && whites[j + 1] == key + 2)
+          notes[key + 1] = new RectF(x + .69f * width, y, x + 1.31f * width, y + .57f * rowHeight);
+      }
+      publishLayout();
+    }
+
+    void publishLayout() {
+      // Readers can poll during rotation or while switching octaves.
+      File temp = new File(getFilesDir(), "layout.tmp");
+      try {
+        JSONArray points = new JSONArray(), chromatic = new JSONArray();
+        for (int j = 0; j < whiteCount; j++)
+          points.put(point(notes[whites[j]]));
         for (int k = 0; k < whiteCount + blackCount; k++)
           chromatic.put(point(notes[k]).put("key", names[k]));
-        f.println(new JSONObject().put("width", (int) w).put("height", (int) h)
-            .put("range", point(range)).put("points", points).put("chromatic", chromatic));
+        JSONObject layout = new JSONObject().put("width", (int) w).put("height", (int) h)
+            .put("range", point(range)).put("points", points).put("chromatic", chromatic);
+        java.nio.file.Files.write(temp.toPath(), layout.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.move(temp.toPath(), new File(getFilesDir(), "layout.json").toPath(),
+            java.nio.file.StandardCopyOption.ATOMIC_MOVE);
       } catch (Exception e) {
         throw new RuntimeException(e);
       }

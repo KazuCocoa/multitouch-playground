@@ -74,8 +74,8 @@ class Keys: UIView {
   }
   var reset: CGRect { CGRect(x: w - pad - 82, y: top, width: 82, height: 38) }
   var expanded = false
-  var white: [Int] { expanded ? whites : Array(whites.prefix(8)) }
-  var black: [Int] { expanded ? blacks : Array(blacks.prefix(5)) }
+  var white: ArraySlice<Int> { whites.prefix(expanded ? whites.count : 8) }
+  var black: ArraySlice<Int> { blacks.prefix(expanded ? blacks.count : 5) }
   var range: CGRect { reset.offsetBy(dx: -90, dy: 0) }
 
   func rect(_ k: Int) -> CGRect {
@@ -83,7 +83,8 @@ class Keys: UIView {
     let upper = split && k >= 12
     let height = split ? (board.height - 10) / 2 : board.height
     let y = split && !upper ? board.maxY - height : board.minY
-    let u = board.width / CGFloat(split ? (upper ? 8 : 7) : white.count)
+    let rowKeys = split ? (upper ? 8 : 7) : white.count
+    let u = board.width / CGFloat(rowKeys)
     let light = whites.contains(k)
     let i = whites.firstIndex(of: light ? k : k - 1)! - (upper ? 7 : 0)
     let x = pad + CGFloat(i) * u
@@ -130,8 +131,9 @@ class Keys: UIView {
       "range": ["x": Int(range.midX), "y": Int(range.midY)],
       "points": white.map { point(rect($0)) },
       "chromatic": (0..<(white.count + black.count)).map { k -> [String: Any] in
-        let pos = point(rect(k))
-        return ["x": pos["x"]!, "y": pos["y"]!, "key": names[k]]
+        var pos: [String: Any] = point(rect(k))
+        pos["key"] = names[k]
+        return pos
       },
     ]
     try? JSONSerialization.data(withJSONObject: layout).write(
@@ -140,6 +142,7 @@ class Keys: UIView {
   }
   func update(_ touches: Set<UITouch>, _ phase: String) {
     for touch in touches.sorted(by: { $0.location(in: self).x < $1.location(in: self).x }) {
+      let receivedMs = Int(ProcessInfo.processInfo.systemUptime * 1000)
       let p = touch.location(in: self)
       let token = ObjectIdentifier(touch)
       if phase == "began" {
@@ -176,7 +179,7 @@ class Keys: UIView {
       let n = note(p).map { names[$0] } ?? "·"
       let row: [String: Any] = [
         "id": c.id, "x": p.x, "y": p.y, "t": touch.timestamp, "phase": phase, "key": n,
-        "active": live.count,
+        "active": live.count, "receivedMs": receivedMs,
       ]
       file.write((try! JSONSerialization.data(withJSONObject: row)) + Data([10]))
       if phase != "moved" || old != c.key {
