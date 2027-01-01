@@ -27,9 +27,10 @@ public class Main extends Activity {
   }
   static final int ink = 0xff10121e, mint = 0xff63f2ca, mist = 0xffa9b0ca;
   static final int[] colors = {mint, 0xffffa169, 0xffb29aff, 0xffff749c, 0xff75cbff, 0xffffe175};
-  static final int[] whites = {0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24};
-  static final int[] blacks = {1, 3, 6, 8, 10, 13, 15, 18, 20, 22};
+  static final int[] whites = {0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26, 28, 29, 31, 33, 35, 36};
+  static final int[] blacks = {1, 3, 6, 8, 10, 13, 15, 18, 20, 22, 25, 27, 30, 32, 34};
   static final String[] names = {
+      "C3", "C♯3", "D3", "D♯3", "E3", "F3", "F♯3", "G3", "G♯3", "A3", "A♯3", "B3",
       "C4", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B", "C5",
       "C♯5", "D5", "D♯5", "E5", "F5", "F♯5", "G5", "G♯5", "A5", "A♯5", "B5", "C6"};
   static class Finger {
@@ -48,10 +49,11 @@ public class Main extends Activity {
     AudioTrack[] voices = new AudioTrack[names.length];
     RectF[] notes = new RectF[names.length];
     RectF reset = new RectF(), range = new RectF();
-    boolean expanded;
+    int octaves = 1;
+    int firstKey() { return octaves == 3 ? 0 : 12; }
     int whiteCount, blackCount;
     int keyAt(int index) {
-      return index < whiteCount ? whites[index] : blacks[index - whiteCount];
+      return index < whiteCount ? firstKey() + whites[index] : firstKey() + blacks[index - whiteCount];
     }
     int serial, peak;
     float unit, w, h, pad, top, board, bottom;
@@ -82,7 +84,7 @@ public class Main extends Activity {
       setBackgroundColor(ink);
       for (int k = 0; k < names.length; k++) {
         short[] buf = new short[44100 * 6];
-        double omega = 2 * Math.PI * 261.625565 * Math.pow(2, k / 12.0);
+        double omega = 2 * Math.PI * 130.8127825 * Math.pow(2, k / 12.0);
         for (int i = 0; i < buf.length; i++) {
           double t = i / 44100., a = t * omega;
           double wave = Math.sin(a) + .32 * Math.sin(2.002 * a) * Math.exp(-2 * t)
@@ -139,19 +141,19 @@ public class Main extends Activity {
     }
 
     void layoutKeys() {
-      boolean split = expanded && w / unit < 610 && h > w;
-      whiteCount = expanded ? whites.length : 8;
-      blackCount = expanded ? blacks.length : 5;
-      float rowHeight = split ? (bottom - board - 10 * unit) / 2 : bottom - board;
+      int rows = w / unit < 610 && h > w ? octaves : 1;
+      whiteCount = 7 * octaves + 1;
+      blackCount = 5 * octaves;
+      float rowHeight = (bottom - board - 10 * unit * (rows - 1)) / rows;
       for (int j = 0; j < whiteCount; j++) {
-        boolean upper = split && j >= 7;
-        int rowKeys = split ? (upper ? 8 : 7) : whiteCount;
+        int row = Math.min(j / 7, rows - 1);
+        int rowKeys = rows == 1 ? whiteCount : (row == rows - 1 ? 8 : 7);
         float width = (w - 2 * pad) / rowKeys;
-        float x = pad + (upper ? j - 7 : j) * width;
-        float y = split && !upper ? bottom - rowHeight : board;
-        int key = whites[j];
+        float x = pad + (j - 7 * row) * width;
+        float y = bottom - rowHeight - row * (rowHeight + 10 * unit);
+        int key = keyAt(j);
         notes[key] = new RectF(x + unit, y, x + width - unit, y + rowHeight);
-        if (j + 1 < whiteCount && whites[j + 1] == key + 2)
+        if (j + 1 < whiteCount && keyAt(j + 1) == key + 2)
           notes[key + 1] = new RectF(x + .69f * width, y, x + 1.31f * width, y + .57f * rowHeight);
       }
       publishLayout();
@@ -163,8 +165,8 @@ public class Main extends Activity {
       try {
         JSONArray points = new JSONArray(), chromatic = new JSONArray();
         for (int j = 0; j < whiteCount; j++)
-          points.put(point(notes[whites[j]]));
-        for (int k = 0; k < whiteCount + blackCount; k++)
+          points.put(point(notes[keyAt(j)]));
+        for (int k = firstKey(); k <= firstKey() + 12 * octaves; k++)
           chromatic.put(point(notes[k]).put("key", names[k]));
         JSONObject layout = new JSONObject().put("width", (int) w).put("height", (int) h)
             .put("range", point(range)).put("points", points).put("chromatic", chromatic);
@@ -189,7 +191,7 @@ public class Main extends Activity {
         }
       if (phase.equals("began")) {
         if (live.isEmpty() && range.contains(x, y)) {
-          expanded = !expanded;
+          octaves = octaves % 3 + 1;
           past.clear();
           layoutKeys();
           invalidate();
@@ -281,12 +283,12 @@ public class Main extends Activity {
     protected void onDraw(Canvas g) {
       float u = unit, a = board - top;
       text(g, "Touch Lab", pad, top, 28, Color.WHITE, false, true);
-      box(g, range, expanded ? mint : 0xff292d40, 19);
-      text(g, expanded ? "2 OCT" : "1 OCT", range.centerX(), top + 10 * u, 13,
-          expanded ? ink : mint, true, true);
+      box(g, range, octaves > 1 ? mint : 0xff292d40, 19);
+      text(g, octaves + " OCT", range.centerX(), top + 10 * u, 13,
+          octaves > 1 ? ink : mint, true, true);
       box(g, reset, 0xff292d40, 19);
       text(g, "Reset", reset.centerX(), top + 9 * u, 15, Color.WHITE, true, true);
-      text(g, expanded ? "POLYPHONIC  /  C4 – C6" : "POLYPHONIC  /  C4 – C5", pad, top + 39 * u, 11, mint, false, false);
+      text(g, "POLYPHONIC  /  " + names[firstKey()] + " – " + names[firstKey() + 12 * octaves], pad, top + 39 * u, 11, mint, false, false);
       text(g, live.size() + "   ACTIVE     " + peak + "   PEAK", pad, top + a * .27f, 12, mist,
           false, false);
       TreeSet<Integer> playing = new TreeSet<>();

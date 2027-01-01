@@ -14,7 +14,7 @@ class Synth {
       voices.append(node)
       let b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 44100 * 6)!
       b.frameLength = b.frameCapacity
-      let omega = 2 * Double.pi * 261.625565 * pow(2, Double(key) / 12)
+      let omega = 2 * Double.pi * 130.8127825 * pow(2, Double(key) / 12)
       for i in 0..<Int(b.frameLength) {
         let t = Double(i) / 44100
         let a = t * omega
@@ -39,10 +39,11 @@ func color(_ n: Int) -> UIColor {
     red: CGFloat(n >> 16) / 255, green: CGFloat(n >> 8 & 255) / 255, blue: CGFloat(n & 255) / 255,
     alpha: 1)
 }
-let names = ["C4", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B", "C5",
+let names = ["C3", "C♯3", "D3", "D♯3", "E3", "F3", "F♯3", "G3", "G♯3", "A3", "A♯3", "B3",
+      "C4", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B", "C5",
              "C♯5", "D5", "D♯5", "E5", "F5", "F♯5", "G5", "G♯5", "A5", "A♯5", "B5", "C6"]
-let whites = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24]
-let blacks = [1, 3, 6, 8, 10, 13, 15, 18, 20, 22]
+let whites = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26, 28, 29, 31, 33, 35, 36]
+let blacks = [1, 3, 6, 8, 10, 13, 15, 18, 20, 22, 25, 27, 30, 32, 34]
 let ink = color(0x10121E)
 let mist = color(0xA9B0CA)
 let mint = color(0x63F2CA)
@@ -73,21 +74,23 @@ class Keys: UIView {
       x: pad, y: top + (bottom - top) * 0.51, width: w - 2 * pad, height: (bottom - top) * 0.49)
   }
   var reset: CGRect { CGRect(x: w - pad - 82, y: top, width: 82, height: 38) }
-  var expanded = false
-  var white: ArraySlice<Int> { whites.prefix(expanded ? whites.count : 8) }
-  var black: ArraySlice<Int> { blacks.prefix(expanded ? blacks.count : 5) }
+  var octaves = 1
+  var firstKey: Int { octaves == 3 ? 0 : 12 }
+  var lastKey: Int { firstKey + 12 * octaves }
+  var white: ArraySlice<Int> { whites[(firstKey / 12 * 7)...].prefix(7 * octaves + 1) }
+  var black: ArraySlice<Int> { blacks[(firstKey / 12 * 5)...].prefix(5 * octaves) }
   var range: CGRect { reset.offsetBy(dx: -90, dy: 0) }
 
   func rect(_ k: Int) -> CGRect {
-    let split = expanded && !wide && h > w
-    let upper = split && k >= 12
-    let height = split ? (board.height - 10) / 2 : board.height
-    let y = split && !upper ? board.maxY - height : board.minY
-    let rowKeys = split ? (upper ? 8 : 7) : white.count
+    let rows = !wide && h > w ? octaves : 1
+    let row = min((k - firstKey) / 12, rows - 1)
+    let height = (board.height - CGFloat(rows - 1) * 10) / CGFloat(rows)
+    let y = board.maxY - height - CGFloat(row) * (height + 10)
+    let rowKeys = rows == 1 ? white.count : (row == rows - 1 ? 8 : 7)
     let u = board.width / CGFloat(rowKeys)
     let light = whites.contains(k)
-    let i = whites.firstIndex(of: light ? k : k - 1)! - (upper ? 7 : 0)
-    let x = pad + CGFloat(i) * u
+    let i = white.firstIndex(of: light ? k : k - 1)! - white.startIndex - 7 * row
+    let x = board.minX + CGFloat(i) * u
     return light
       ? CGRect(x: x + 1.5, y: y, width: u - 3, height: height)
       : CGRect(x: x + 0.69 * u, y: y, width: u * 0.62, height: height * 0.57)
@@ -130,7 +133,7 @@ class Keys: UIView {
       "width": w, "height": h, "audio": synth.engine.isRunning,
       "range": ["x": Int(range.midX), "y": Int(range.midY)],
       "points": white.map { point(rect($0)) },
-      "chromatic": (0..<(white.count + black.count)).map { k -> [String: Any] in
+      "chromatic": (firstKey...lastKey).map { k -> [String: Any] in
         var pos: [String: Any] = point(rect(k))
         pos["key"] = names[k]
         return pos
@@ -147,7 +150,7 @@ class Keys: UIView {
       let token = ObjectIdentifier(touch)
       if phase == "began" {
         if range.contains(p) && live.isEmpty {
-          expanded.toggle()
+          octaves = octaves % 3 + 1
           past.removeAll()
           setNeedsLayout()
           continue
@@ -214,12 +217,12 @@ class Keys: UIView {
     let a = board.minY - top
     let compact = a < 240
     label("Touch Lab", pad, top, wide ? 36 : (w < 380 ? 22 : 26), .white, false, true)
-    box(range, expanded ? mint : color(0x292D40), 19)
-    label(expanded ? "2 OCT" : "1 OCT", range.midX, top + 11, 13, expanded ? ink : mint, true, true)
+    box(range, octaves > 1 ? mint : color(0x292D40), 19)
+    label("\(octaves) OCT", range.midX, top + 11, 13, octaves > 1 ? ink : mint, true, true)
     box(reset, color(0x292D40), 19)
     label("Reset", reset.midX, top + 10, 15, .white, true, true)
     if !compact {
-      label(expanded ? "POLYPHONIC   /   C4 – C6" : "POLYPHONIC   /   C4 – C5", pad, top + 49, 12, mint)
+      label("POLYPHONIC   /   \(names[firstKey]) – \(names[lastKey])", pad, top + 49, 12, mint)
       let y = top + a * 0.32
       label("\(live.count)   ACTIVE     \(peak)   PEAK", pad, y, wide ? 16 : 12, mist)
       let keys = Set(live.values.compactMap { $0.key }).sorted()

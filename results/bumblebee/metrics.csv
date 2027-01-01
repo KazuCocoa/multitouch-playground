@@ -1,0 +1,5 @@
+driver,clock,runs,intervals,hits,medianInterval,p95Error,medianHold,medianRest,medianBassOverlap,medianSpan,medianCall
+Espresso,event,3,381,0,117,34,70,47,15648,15716,16082.41
+Espresso,receipt,3,381,0,117,34,70,48,15643,15715,16082.41
+UiAutomator2,event,3,381,55,106,9,63,43,14021,14040,14100
+UiAutomator2,receipt,3,381,58,106,9,63,43,14021,14029,14100

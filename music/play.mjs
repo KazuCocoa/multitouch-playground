@@ -1,8 +1,12 @@
+import * as afterglow from "./afterglow.mjs";
 // Run from the project root against a dedicated Android emulator or iOS simulator.
 import { connect } from "../client.mjs";
 import { summarize, verifyContacts } from "./verify.mjs";
 import { notes } from "./keyboard.mjs";
 import * as seaGlass from "./sea-glass.mjs";
+import * as canon from "./canon.mjs";
+import * as extended from "./canon-long.mjs";
+import * as bee from "./bee.mjs";
 import * as brahms from "./brahms.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
@@ -11,11 +15,22 @@ import { setTimeout as sleep } from "node:timers/promises";
 import assert from "node:assert/strict";
 
 const [serial, folder, piece = "sea-glass"] = process.argv.slice(2);
-if (!["sea-glass", "brahms"].includes(piece)) throw Error("Choose sea-glass or brahms");
-const { performanceActions, score, title } = piece === "brahms" ? brahms : seaGlass;
+const pieces = new Map([
+  ["sea-glass", seaGlass],
+  ["brahms", brahms],
+  ["bee", bee],
+  ["afterglow", afterglow],
+  ["canon", canon],
+  ["canon-long", extended],
+]);
+if (!pieces.has(piece))
+  throw Error("Choose sea-glass, brahms, bee, afterglow, canon or canon-long");
+const { performanceActions, batches, score, title, verify } = pieces.get(piece);
 const ios = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(serial);
 if ((!ios && !/^emulator-\d+$/.test(serial)) || !folder)
-  throw Error("Usage: node music/play.mjs DEVICE_ID OUTPUT [sea-glass|brahms]");
+  throw Error(
+    "Usage: node music/play.mjs DEVICE_ID OUTPUT [sea-glass|brahms|bee|afterglow|canon|canon-long]",
+  );
 const adb = (...args) => execFileSync("adb", ["-s", serial, ...args], { encoding: "utf8" }).trim();
 const pkg = "lab.touch.keys";
 const files = (...args) => adb("shell", "run-as", pkg, ...args);
@@ -95,6 +110,7 @@ try {
     };
     await call("appium_driver_settings", { action: "update", settings });
     const applied = JSON.parse(await call("appium_driver_settings", { action: "get" }));
+    save("settings.json", Object.fromEntries(Object.keys(settings).map((k) => [k, applied[k]])));
     for (const key in settings) assert.equal(applied[key], 0);
   }
   async function reset() {
@@ -112,9 +128,11 @@ try {
       ios ? existsSync(resolve(docs, "layout.json")) : files("ls", "files").includes("layout.json"),
     "keyboard layout",
   );
-  const first = layout();
-  assert(first.chromatic?.length, "Install the two-octave Playground build first");
-  if (first.chromatic.length === 13) {
+  let first = layout();
+  assert(first.chromatic?.length, "Install the latest Playground build first");
+  const target = piece.startsWith("canon") ? 37 : 25;
+  for (let attempt = 0; first.chromatic.length !== target && attempt < 2; attempt++) {
+    const oldCount = first.chromatic.length;
     await perform([
       {
         type: "pointer",
@@ -133,10 +151,14 @@ try {
         ],
       },
     ]);
-    await waitUntil(() => layout().chromatic?.length === 25, "two-octave layout");
+    await waitUntil(() => layout().chromatic?.length !== oldCount, "keyboard range change");
+    first = layout();
   }
   const board = layout();
-  const actions = performanceActions(board);
+  assert.equal(board.chromatic.length, target, "Unsupported keyboard range");
+  const actions = batches
+    ? batches(board, process.env.CONTINUOUS === "1")
+    : performanceActions(board);
   save("layout.json", board);
   save("actions.json", actions);
   if (process.env.CHECK_KEYS === "1") {
@@ -157,24 +179,40 @@ try {
     await sleep(400);
     const scale = read("events.ndjson").split("\n").map(JSON.parse);
     save("scale.json", scale);
-    verifyContacts(
-      scale,
-      notes.map((_, i) => [i]),
-    );
+    if (target === 37) {
+      assert.equal(scale.length, 74);
+      board.chromatic.forEach(({ key, x, y }, i) => {
+        const [down, up] = scale.slice(i * 2, i * 2 + 2);
+        assert.deepEqual([down.phase, down.key, down.x, down.y], ["began", key, x, y]);
+        assert.deepEqual([up.phase, up.key, up.id], ["ended", key, down.id]);
+      });
+    } else {
+      verifyContacts(
+        scale,
+        notes.map((_, i) => [i]),
+      );
+    }
     await reset();
   }
   if (!ios && process.env.RECORD === "1") {
-    adb("emu", "screenrecord", "start", "--time-limit", "45", resolve(folder, "performance.webm"));
+    adb(
+      "emu",
+      "screenrecord",
+      "start",
+      "--time-limit",
+      piece === "canon-long" ? "160" : "45",
+      resolve(folder, "performance.webm"),
+    );
     recording = true;
     await sleep(1400);
   }
   const start = performance.now();
-  await perform(actions);
+  for (const batch of batches ? actions : [actions]) await perform(batch);
   const callMs = performance.now() - start;
   await sleep(850);
   const events = read("events.ndjson").split("\n").map(JSON.parse);
   save("events.json", events);
-  const timing = summarize(events, actions, score);
+  const timing = verify ? verify(events, board) : summarize(events, actions, score);
   const summary = {
     title,
     automationName,
