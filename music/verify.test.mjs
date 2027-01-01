@@ -58,3 +58,26 @@ test("the log must match the score even when fingers arrive in a different order
   events[3].phase = "cancelled";
   assert.throws(() => verifyContacts(events, [[0, 18]]), /Missing paired release/);
 });
+
+test("the Brahms study repeats eight bars with four distinct notes at each onset", async () => {
+  const piece = await import("./brahms.mjs");
+  const board = { chromatic: notes.map((_, x) => ({ x, y: 10 })) };
+  const sources = piece.performanceActions(board);
+  assert.equal(sources.length, 4);
+  assert.equal(piece.score.length, 68);
+  for (const { keys } of piece.score) {
+    assert.equal(new Set(keys).size, 4);
+    assert(keys.every((k) => notes[k]));
+  }
+  for (const [i, source] of sources.entries()) {
+    const moves = source.actions.filter((a) => a.type === "pointerMove");
+    assert.deepEqual(
+      moves.map((a) => a.x),
+      piece.score.map((c) => c.keys[i]),
+    );
+    assert.equal(
+      source.actions.reduce((t, a) => t + (a.duration ?? 0), 0),
+      15945,
+    );
+  }
+});

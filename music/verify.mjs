@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { notes, score } from "./sea-glass.mjs";
+import { notes } from "./keyboard.mjs";
 
 // Lower-octave labels in the original benchmark omit the octave except for C.
 const label = (k) => (k > 0 && k < 12 ? notes[k].slice(0, -1) : notes[k]);
@@ -51,7 +51,7 @@ export function timeline(times, fingers) {
   return { spanMs: chordsMs + restsMs, chordsMs, restsMs, zeroRests };
 }
 
-export function summarize(events, actions) {
+export function summarize(events, actions, score) {
   const contacts = verifyContacts(
     events,
     score.map((c) => c.keys),
@@ -68,5 +68,12 @@ export function summarize(events, actions) {
         actions.length,
       )
     : null;
-  return { chords: score.length, contacts, events: events.length, requestedMs, event, receipt };
+  return {
+    chords: score.length,
+    contacts,
+    events: events.length,
+    requestedMs,
+    event,
+    receipt,
+  };
 }

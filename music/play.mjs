@@ -1,17 +1,21 @@
 // Run from the project root against a dedicated Android emulator or iOS simulator.
 import { connect } from "../client.mjs";
 import { summarize, verifyContacts } from "./verify.mjs";
-import { performanceActions, notes } from "./sea-glass.mjs";
+import { notes } from "./keyboard.mjs";
+import * as seaGlass from "./sea-glass.mjs";
+import * as brahms from "./brahms.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import assert from "node:assert/strict";
 
-const [serial, folder] = process.argv.slice(2);
+const [serial, folder, piece = "sea-glass"] = process.argv.slice(2);
+if (!["sea-glass", "brahms"].includes(piece)) throw Error("Choose sea-glass or brahms");
+const { performanceActions, score, title } = piece === "brahms" ? brahms : seaGlass;
 const ios = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(serial);
 if ((!ios && !/^emulator-\d+$/.test(serial)) || !folder)
-  throw Error("Usage: node music/play.mjs DEVICE_ID OUTPUT");
+  throw Error("Usage: node music/play.mjs DEVICE_ID OUTPUT [sea-glass|brahms]");
 const adb = (...args) => execFileSync("adb", ["-s", serial, ...args], { encoding: "utf8" }).trim();
 const pkg = "lab.touch.keys";
 const files = (...args) => adb("shell", "run-as", pkg, ...args);
@@ -31,7 +35,9 @@ const automationName = ios ? "XCUITest" : process.env.DRIVER || "UiAutomator2";
 mkdirSync(folder);
 const client = await connect(false);
 async function call(name, args) {
-  const response = await client.callTool({ name, arguments: args }, undefined, { timeout: 180000 });
+  const response = await client.callTool({ name, arguments: args }, undefined, {
+    timeout: 180000,
+  });
   const text = response.content.map((x) => x.text).join("");
   if (response.isError) throw Error(text);
   return text;
@@ -80,7 +86,7 @@ try {
     remoteServerUrl: process.env.APPIUM_URL || "http://127.0.0.1:4723",
   });
   session = result.match(/ID: (\S+)/)[1];
-  if (automationName === "UiAutomator2") {
+  if (!ios && ["UiAutomator2", "Espresso"].includes(automationName)) {
     const settings = {
       waitForIdleTimeout: 0,
       waitForSelectorTimeout: 0,
@@ -115,7 +121,12 @@ try {
         id: "range",
         parameters: { pointerType: "touch" },
         actions: [
-          { type: "pointerMove", origin: "viewport", duration: 0, ...first.range },
+          {
+            type: "pointerMove",
+            origin: "viewport",
+            duration: 0,
+            ...first.range,
+          },
           { type: "pointerDown", button: 0 },
           { type: "pause", duration: 90 },
           { type: "pointerUp", button: 0 },
@@ -163,9 +174,9 @@ try {
   await sleep(850);
   const events = read("events.ndjson").split("\n").map(JSON.parse);
   save("events.json", events);
-  const timing = summarize(events, actions);
+  const timing = summarize(events, actions, score);
   const summary = {
-    title: "Sea Glass",
+    title,
     automationName,
     ...timing,
     spanMs: (timing.receipt ?? timing.event).spanMs,
@@ -179,7 +190,10 @@ try {
   } finally {
     try {
       if (session)
-        await call("appium_session_management", { action: "delete", sessionId: session });
+        await call("appium_session_management", {
+          action: "delete",
+          sessionId: session,
+        });
     } finally {
       await client.close();
     }
