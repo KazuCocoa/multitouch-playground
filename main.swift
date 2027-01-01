@@ -7,7 +7,7 @@ class Synth {
   var voices = [AVAudioPlayerNode]()
   var buffers = [AVAudioPCMBuffer]()
   init() {
-    for key in 0...12 {
+    for key in names.indices {
       let node = AVAudioPlayerNode()
       engine.attach(node)
       engine.connect(node, to: engine.mainMixerNode, format: format)
@@ -39,8 +39,10 @@ func color(_ n: Int) -> UIColor {
     red: CGFloat(n >> 16) / 255, green: CGFloat(n >> 8 & 255) / 255, blue: CGFloat(n & 255) / 255,
     alpha: 1)
 }
-let names = ["C4", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B", "C5"]
-let white = [0, 2, 4, 5, 7, 9, 11, 12]
+let names = ["C4", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B", "C5",
+             "C♯5", "D5", "D♯5", "E5", "F5", "F♯5", "G5", "G♯5", "A5", "A♯5", "B5", "C6"]
+let whites = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24]
+let blacks = [1, 3, 6, 8, 10, 13, 15, 18, 20, 22]
 let ink = color(0x10121E)
 let mist = color(0xA9B0CA)
 let mint = color(0x63F2CA)
@@ -71,18 +73,26 @@ class Keys: UIView {
       x: pad, y: top + (bottom - top) * 0.51, width: w - 2 * pad, height: (bottom - top) * 0.49)
   }
   var reset: CGRect { CGRect(x: w - pad - 82, y: top, width: 82, height: 38) }
+  var expanded = false
+  var white: [Int] { expanded ? whites : Array(whites.prefix(8)) }
+  var black: [Int] { expanded ? blacks : Array(blacks.prefix(5)) }
+  var range: CGRect { reset.offsetBy(dx: -90, dy: 0) }
+
   func rect(_ k: Int) -> CGRect {
-    let u = board.width / 8
-    if let i = white.firstIndex(of: k) {
-      return CGRect(
-        x: pad + CGFloat(i) * u + 1.5, y: board.minY, width: u - 3, height: board.height)
-    }
-    return CGRect(
-      x: pad + (CGFloat(white.firstIndex(of: k - 1)!) + 0.69) * u, y: board.minY, width: u * 0.62,
-      height: board.height * 0.57)
+    let split = expanded && !wide && h > w
+    let upper = split && k >= 12
+    let height = split ? (board.height - 10) / 2 : board.height
+    let y = split && !upper ? board.maxY - height : board.minY
+    let u = board.width / CGFloat(split ? (upper ? 8 : 7) : white.count)
+    let light = whites.contains(k)
+    let i = whites.firstIndex(of: light ? k : k - 1)! - (upper ? 7 : 0)
+    let x = pad + CGFloat(i) * u
+    return light
+      ? CGRect(x: x + 1.5, y: y, width: u - 3, height: height)
+      : CGRect(x: x + 0.69 * u, y: y, width: u * 0.62, height: height * 0.57)
   }
   func note(_ p: CGPoint) -> Int? {
-    [1, 3, 6, 8, 10].first { rect($0).contains(p) } ?? white.first { rect($0).contains(p) }
+    black.first { rect($0).contains(p) } ?? white.first { rect($0).contains(p) }
   }
   func clear() {
     for n in synth.voices { n.stop() }
@@ -110,12 +120,18 @@ class Keys: UIView {
     }
   }
   required init?(coder: NSCoder) { fatalError() }
+  func point(_ r: CGRect) -> [String: Int] {
+    ["x": Int(r.midX), "y": Int(r.minY + r.height * 0.78)]
+  }
   override func layoutSubviews() {
     super.layoutSubviews()
     let layout: [String: Any] = [
       "width": w, "height": h, "audio": synth.engine.isRunning,
-      "points": white.map {
-        ["x": Int(rect($0).midX), "y": Int(board.minY + board.height * 0.78)]
+      "range": ["x": Int(range.midX), "y": Int(range.midY)],
+      "points": white.map { point(rect($0)) },
+      "chromatic": (0..<(white.count + black.count)).map { k -> [String: Any] in
+        let pos = point(rect(k))
+        return ["x": pos["x"]!, "y": pos["y"]!, "key": names[k]]
       },
     ]
     try? JSONSerialization.data(withJSONObject: layout).write(
@@ -127,6 +143,12 @@ class Keys: UIView {
       let p = touch.location(in: self)
       let token = ObjectIdentifier(touch)
       if phase == "began" {
+        if range.contains(p) && live.isEmpty {
+          expanded.toggle()
+          past.removeAll()
+          setNeedsLayout()
+          continue
+        }
         if reset.contains(p) && live.isEmpty {
           clear()
           continue
@@ -188,11 +210,13 @@ class Keys: UIView {
     }
     let a = board.minY - top
     let compact = a < 240
-    label("Touch Lab", pad, top, wide ? 36 : 28, .white, false, true)
+    label("Touch Lab", pad, top, wide ? 36 : (w < 380 ? 22 : 26), .white, false, true)
+    box(range, expanded ? mint : color(0x292D40), 19)
+    label(expanded ? "2 OCT" : "1 OCT", range.midX, top + 11, 13, expanded ? ink : mint, true, true)
     box(reset, color(0x292D40), 19)
     label("Reset", reset.midX, top + 10, 15, .white, true, true)
     if !compact {
-      label("POLYPHONIC   /   01", pad, top + 49, 12, mint)
+      label(expanded ? "POLYPHONIC   /   C4 – C6" : "POLYPHONIC   /   C4 – C5", pad, top + 49, 12, mint)
       let y = top + a * 0.32
       label("\(live.count)   ACTIVE     \(peak)   PEAK", pad, y, wide ? 16 : 12, mist)
       let keys = Set(live.values.compactMap { $0.key }).sorted()
@@ -232,7 +256,7 @@ class Keys: UIView {
     } else {
       label("\(live.count) ACTIVE", w / 2, top + 13, 13, mint, true)
     }
-    for k in white + [1, 3, 6, 8, 10] {
+    for k in white + black {
       let r = rect(k)
       let light = white.contains(k)
       let finger = live.values.first { $0.key == k }
@@ -241,7 +265,7 @@ class Keys: UIView {
         r.insetBy(dx: 0, dy: 0).divided(
           atDistance: r.height - (finger == nil ? 8 : 3), from: .minYEdge
         ).slice, finger?.tint ?? (light ? color(0xF4F3FC) : color(0x26293A)), 8)
-      if light { label(names[k], r.midX, r.maxY - 39, wide ? 18 : 13, ink, true, true) }
+      if light { label(names[k], r.midX, r.maxY - min(39, r.height * 0.28), wide ? 18 : 13, ink, true, true) }
     }
     for c in past + Array(live.values) {
       let active = c.key != nil || live.values.contains { $0.id == c.id }

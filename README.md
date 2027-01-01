@@ -8,7 +8,7 @@ Play a chord, move one finger, and see which contacts the app actually receives.
 
 ## Play
 
-The keyboard spans C4 through C5, with eight white and five black keys. Slide between notes or hold several at once. Each contact gets a number and color. The dotted XY area accepts touches and displays a miniature map of recent paths across the entire screen. Events shows recent presses, changes of note and releases. Lift all fingers and tap Reset to clear the counter, paths and log.
+The keyboard starts at C4–C5. Tap **1 OCT** to switch to **2 OCT** for 25 keys from C4 through C6. On a phone in portrait, the upper register is above the lower register. Wider screens have a continuous keyboard. Tap the range button again to restore the original benchmark layout. Slide between notes or hold several at once. Each contact gets a number and color. The dotted XY area accepts touches and displays a miniature map of recent paths across the entire screen. Events shows recent presses, changes of note and releases. Lift all fingers and tap Reset to clear the counter, paths and log.
 
 Both apps synthesize the fundamental and harmonics locally. Notes decay over about six seconds. No network or recorded samples are needed.
 
@@ -38,6 +38,22 @@ adb -s YOUR_SERIAL shell am start -n lab.touch.keys/.Main
 ```
 
 This Java/View build creates a debuggable APK and generates a local signing key in android/build on first use. Android will reject an update if the installed app uses a different signing key.
+
+## Play Sea Glass
+
+[Sea Glass](music/sea-glass.mjs) is an original 12-bar study in 6/8. It uses 44 three-note chords, including F♯ and the top C6. Play it by hand or have [the MCP client](music/play.mjs) play the keys. Each dash in the score extends the previous chord by one eighth note.
+
+Install the app on a dedicated emulator or simulator and start Appium with the appropriate driver. From the project root use Node 24 and a new output directory. The script resets the playground log.
+
+```sh
+npm ci
+CHECK_KEYS=1 node music/play.mjs emulator-5588 runs-android
+CHECK_KEYS=1 node music/play.mjs YOUR_SIMULATOR_UUID runs-ios
+```
+
+The default server is http://127.0.0.1:4723. Override APPIUM_URL as needed. For Espresso, build Android with ESPRESSO=1, install the matching signed instrumentation, and set DRIVER=Espresso and CUSTOM=1. CUSTOM=1 skips server installation, so use it only with a preinstalled server. RECORD=1 requests a WebM recording from the local Android emulator. The app uses the same local synth for manual and automated playing.
+
+The client reads the chromatic coordinates from layout.json, switches range as needed and sends the whole score in one appium_perform_actions request. CHECK_KEYS=1 also plays each of the 25 keys separately before the piece. The client checks every note and paired release against the app event log. Driver scheduling affects the tempo. Use one octave for the original gesture benchmarks.
 
 ## Run the benchmark
 
